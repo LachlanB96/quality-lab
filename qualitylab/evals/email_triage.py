@@ -8,8 +8,8 @@ under named variants, several times each, and the answers are scored against the
 There are two evals, one per judge. The Python judge is `classify.llm_verdicts`, imported, and is what
 production runs. The TypeScript judge is `judge.ts`, its port, asked through `bun judge.ts verdicts`, and
 is what production moves to once the two agree. Both get the same cases, cuts and scoring, and
-`agreement` sets one record beside another: each score with the spread of its repeats, and the cases
-where the two never gave one answer in common.
+`agreement` (`ql agree`) sets one record beside another: each score with the spread of its repeats and
+the chance of a gap that wide, and case by case where the two answered differently.
 
 Variants change one thing: how many characters of each body the model sees, a list of cuts with "full"
 for the whole body. Production's cut is the classifier's own BODY_CHARS (600 until November 2026, then
@@ -34,13 +34,16 @@ from __future__ import annotations
 import concurrent.futures as cf
 import importlib
 import json
+import math
 import os
 import re
 import shutil
 import subprocess
 import sys
 import threading
+from collections import Counter
 from datetime import datetime, timezone
+from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -51,6 +54,8 @@ JUDGES = ("python", "typescript")
 PRODUCTION_JUDGE = "python"  # what Comms' main runs; judge.ts takes over once the two are shown to agree
 MODEL, BATCH, TIMEOUT = "haiku", 12, 180  # Comms' config.json: classify.model, classify.batchSize; seconds a batch may take
 WHOLE = 2**53 - 1  # the cut for a whole body: past the end of any, and the largest whole number JSON gives judge.ts exactly
+MIN_REPEATS = 4  # to compare two records: with 3 a side even the widest gap comes up by chance 1 time in 10
+RARE = 0.05  # a gap chance makes less often than this is the judges', not the noise's
 BANDS = ((0, 60), (60, 70), (70, 80), (80, 90), (90, 95), (95, 101))  # certainty bands, upper bound excluded
 
 METRICS = [
@@ -519,10 +524,11 @@ def triage(judge, cases_by_id: dict, found: list[dict], body_chars: int, judge_m
 # ------------------------------------------------------------------------------------------------
 
 def kept_apart(record: dict) -> None:
-    """Refuses a record that can't be compared: its repeats have to be there one by one, two or more."""
-    if record.get("repeats", 0) < 2 or not all("by_repeat" in v and "answers" in v for v in record["variants"]):
-        raise ValueError("a record is compared on its repeats, kept one by one: it needs two or more, and a record "
-                         "made before the eval kept them has to be run again")
+    """Refuses a record that can't be compared: its repeats have to be there one by one, and enough of them."""
+    if (record.get("repeats", 0) < MIN_REPEATS
+            or not all("by_repeat" in v and "answers" in v for v in record["variants"])):
+        raise ValueError(f"a record is compared on its repeats, kept one by one: it needs {MIN_REPEATS} or more, "
+                         "and a record made before the eval kept them has to be run again")
 
 
 def repeat_spread(variant: dict, key: str) -> dict | None:
@@ -531,29 +537,45 @@ def repeat_spread(variant: dict, key: str) -> dict | None:
     return {"score": variant["scores"][key], "low": min(vals), "high": max(vals)} if vals else None
 
 
-def never_alike(this: dict, that: dict) -> list[dict]:
-    """Cases where two judges never decided the same thing: a field on which no answer of one, in any repeat,
-    was an answer of the other. A repeat with no answer is left out (the scores count those)."""
+def chance(a: list[float], b: list[float]) -> float:
+    """How often chance alone would put two judges this far apart on a score: of all the ways to deal these
+    repeats' scores back out between the two, the share that leave their means at least as far apart as they
+    are (an exact permutation test). 1.0 when any dealing does, small when only the judge explains the gap.
+    Each judge's own spread can't excuse it: a judge that swings where the other holds steady is apart."""
+    if math.comb(len(a) + len(b), len(a)) > 1_000_000:
+        raise ValueError("too many repeats to deal out every way: 11 a side is the most")
+    pool, total = a + b, sum(a) + sum(b)
+    seen = abs(sum(a) / len(a) - sum(b) / len(b)) - 1e-12
+    dealt = [abs(sum(hand) / len(a) - (total - sum(hand)) / len(b)) >= seen for hand in combinations(pool, len(a))]
+    return round(sum(dealt) / len(dealt), 4)
+
+
+def differing(this: dict, that: dict) -> list[dict]:
+    """Case by case, where two judges' answers differ in how often each was given across the repeats, the
+    furthest apart first. `apart` is the share of its repeats a judge would have to answer otherwise to match
+    the other: 1.0 when the two never gave one answer in common. A repeat with no answer is left out (the
+    scores count those). Nothing here is a verdict: a case that flickers under one judge flickers here too."""
     out = []
     for cid, mine in this.items():
         a, b = [x for x in mine if x is not None], [x for x in that[cid] if x is not None]
         if not a or not b:
             continue
         for i, field in enumerate(DECIDED):
-            a_said, b_said = {json.dumps(x[i]) for x in a}, {json.dumps(x[i]) for x in b}
-            if not a_said & b_said:
-                out.append({"id": cid, "field": field, "this": [json.loads(s) for s in sorted(a_said)],
-                            "that": [json.loads(s) for s in sorted(b_said)]})
-    return out
+            said_a, said_b = Counter(json.dumps(x[i]) for x in a), Counter(json.dumps(x[i]) for x in b)
+            apart = sum(abs(said_a[s] / len(a) - said_b[s] / len(b)) for s in said_a | said_b) / 2
+            if apart > 1e-9:
+                tally = lambda said: [{"said": json.loads(s), "repeats": n} for s, n in sorted(said.items())]
+                out.append({"id": cid, "field": field, "apart": round(apart, 2), "this": tally(said_a),
+                            "that": tally(said_b)})
+    return sorted(out, key=lambda d: (-d["apart"], d["id"], d["field"]))
 
 
-def agreement(this: dict, that: dict, that_name: str = "") -> dict:
-    """Do two records' judges score the same, within what a judge differs from itself between repeats?
+def agreement(this: dict, that: dict) -> dict:
+    """Do two records' judges score the same, within the noise between repeats?
 
-    At each cut both records ran, each score is set beside the other's with the spread of its repeats. The gap
-    between the two is within the noise when it's no wider than the wider of the two spreads: the judges are
-    no further apart than one of them is from itself. `never_alike` is the sharper look, case by case, at what
-    the rates can hide and chance rarely makes."""
+    At each cut both records ran, each score is set beside the other's with the spread of its repeats and the
+    chance of a gap that wide (`chance`). A score is within the noise unless chance would make its gap less
+    than once in twenty. `differing` is the look underneath, case by case, at what the rates add up from."""
     kept_apart(this)
     kept_apart(that)
     theirs = {v["name"]: v for v in that["variants"]}
@@ -569,32 +591,38 @@ def agreement(this: dict, that: dict, that_name: str = "") -> dict:
             a, b = repeat_spread(mine, key), repeat_spread(other, key)
             if a is None or b is None:
                 continue
-            gap = round(abs(a["score"] - b["score"]), 4)
-            noise = round(max(a["high"] - a["low"], b["high"] - b["low"]), 4)
-            rows.append({"key": key, "this": a, "that": b, "gap": gap, "noise": noise, "within": gap <= noise})
+            odds = chance(*([r[key] for r in v["by_repeat"] if r[key] is not None] for v in (mine, other)))
+            rows.append({"key": key, "this": a, "that": b, "gap": round(abs(a["score"] - b["score"]), 4),
+                         "chance": odds, "within": odds >= RARE})
         cuts.append({"name": mine["name"], "scores": rows,
                      "counts": {k: {"this": mine["scores"][k], "that": other["scores"][k]}
                                 for k in ("false_entries", "unanswered")},
-                     "never_alike": never_alike(mine["answers"], other["answers"])})
+                     "differing": differing(mine["answers"], other["answers"])})
     if not cuts:
         raise ValueError("the two records share no cut")
     side = lambda r: {"judge": r["judge"], "classifier": r["classifier"]["commit"], "repeats": r["repeats"]}
-    return {"this": side(this), "that": {**side(that), "record": that_name}, "cuts": cuts,
+    return {"this": side(this), "that": side(that), "cuts": cuts,
             "within_noise": all(row["within"] for c in cuts for row in c["scores"])}
 
 
 def describe_agreement(found: dict) -> str:
-    lines = [f"beside {found['that']['record']} ({found['that']['judge']}, {found['that']['repeats']} repeats): "
+    said = lambda tally: ", ".join(f"{json.dumps(t['said'])} x{t['repeats']}" for t in tally)
+    lines = ["{judge} at {classifier}, {repeats} repeats".format(**found["this"]) + " beside "
+             + "{judge} at {classifier}, {repeats} repeats".format(**found["that"]) + ": "
              + ("every score within the noise between repeats" if found["within_noise"]
                 else "some scores further apart than the noise between repeats")]
     for cut in found["cuts"]:
         for r in cut["scores"]:
             a, b = r["this"], r["that"]
             lines.append(f"{cut['name']:>5} {r['key']:<16} {a['score']} ({a['low']} to {a['high']}) beside "
-                         f"{b['score']} ({b['low']} to {b['high']}): gap {r['gap']}, noise {r['noise']}, "
+                         f"{b['score']} ({b['low']} to {b['high']}): gap {r['gap']}, chance {r['chance']}, "
                          + ("within" if r["within"] else "APART"))
-        for n in cut["never_alike"]:
-            lines.append(f"{cut['name']:>5} never alike on {n['id']} {n['field']}: {n['this']} beside {n['that']}")
+        for k, n in cut["counts"].items():
+            lines.append(f"{cut['name']:>5} {k:<16} {n['this']} beside {n['that']}")
+        for d in cut["differing"]:
+            if d["apart"] >= 0.5:  # the rest are in agreement()'s own answer
+                lines.append(f"{cut['name']:>5} {d['id']} {d['field']}, {d['apart']} apart: {said(d['this'])} "
+                             f"beside {said(d['that'])}")
     return "\n".join(lines)
 
 
@@ -643,19 +671,11 @@ def record_path(stamp: str, judge: str, experiment: str) -> Path:
     return (EVALS if name == "email" else EXPERIMENTS) / f"{stamp}-{name}.json"
 
 
-def main(repeats: int, chars: list[int | None], experiment: str = "", judge: str = PRODUCTION_JUDGE,
-         against: str = "") -> int:
+def main(repeats: int, chars: list[int | None], experiment: str = "", judge: str = PRODUCTION_JUDGE) -> int:
     if experiment and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", experiment):
         raise ValueError(f"an experiment's name is lowercase words joined by hyphens, not {experiment!r}")
     cases, received = load_cases()
     cases_by_id = {c["id"]: c for c in cases}
-    that = json.loads(Path(against).read_text(encoding="utf-8")) if against else None
-    if that is not None:  # what agreement() would refuse is refused here, before any call is paid for
-        kept_apart(that)
-        shared = [v for v in that["variants"] if v["name"] in {variant_name(c) for c in chars}]
-        if repeats < 2 or not shared or any(set(v["answers"]) != set(cases_by_id) for v in shared):
-            raise ValueError(f"{against} can't be compared with this run: it takes two or more repeats, a cut "
-                             "both ran, and the same cases")
     judge = load_judge(judge)
     commit = classifier_commit(judge.folder)
     results = []
@@ -702,9 +722,6 @@ def main(repeats: int, chars: list[int | None], experiment: str = "", judge: str
                    for t in groups.get(k, [])],
         "misses": {r["name"]: r["misses"] for r in results},
     }
-    if that is not None:
-        record["agreement"] = agreement(record, that, Path(against).name)
-        print(describe_agreement(record["agreement"]), flush=True)
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
     out = record_path(stamp, judge.name, experiment)
     out.parent.mkdir(parents=True, exist_ok=True)

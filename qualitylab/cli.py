@@ -3,8 +3,9 @@
     ql run --target local|live [--workers 4] [--label why]   one recorded run
     ql build [--out build/]                                   the report page from history
     ql analyse                                                Claude reviews the latest runs (see analyst.py)
-    ql eval email [--judge python|typescript] [--chars 600 full] [--repeats 2] [--experiment name] [--against record]
+    ql eval email [--judge python|typescript] [--chars 600 full] [--repeats 2] [--experiment name]
                                                               the email-triage evals, one per judge (see evals/)
+    ql agree <record> <record>                                two eval records side by side: do their judges agree?
     ql review <test-id-substring> --status reviewed|rewritten [--note ...]
     ql suggestion <id> --status accepted|rejected|done [--note ...]
     ql nightly                                                run local + live, eval, analyse, build
@@ -57,7 +58,16 @@ def cmd_analyse(args: argparse.Namespace) -> int:
 def cmd_eval(args: argparse.Namespace) -> int:
     from .evals import email_triage
     return email_triage.main(repeats=args.repeats, chars=email_triage.parse_chars(args.chars),
-                             experiment=args.experiment, judge=args.judge, against=args.against)
+                             experiment=args.experiment, judge=args.judge)
+
+
+def cmd_agree(args: argparse.Namespace) -> int:
+    """Two eval records side by side: each score with the spread of its repeats and the chance of a gap that
+    wide, then the cases the two answered most differently. Reads the records and asks nothing."""
+    from .evals import email_triage
+    this, that = (json.loads(Path(p).read_text(encoding="utf-8")) for p in (args.this, args.that))
+    print(email_triage.describe_agreement(email_triage.agreement(this, that)))
+    return 0
 
 
 def _edit_json(path: Path, update) -> None:
@@ -118,8 +128,7 @@ def cmd_nightly(args: argparse.Namespace) -> int:
     codes = [cmd_run(argparse.Namespace(target="local", workers=4, label="nightly", pytest_args=[])),
              cmd_run(argparse.Namespace(target="live", workers=4, label="nightly", pytest_args=[]))]
     if not args.no_eval:
-        codes.append(cmd_eval(argparse.Namespace(repeats=2, chars=["600", "full"], experiment="", judge="python",
-                                                 against="")))
+        codes.append(cmd_eval(argparse.Namespace(repeats=2, chars=["600", "full"], experiment="", judge="python")))
     if not args.no_ai:
         codes.append(cmd_analyse(argparse.Namespace(model="sonnet")))
     codes.append(cmd_build(argparse.Namespace(out=str(ROOT / "build"))))
@@ -157,10 +166,12 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--judge", choices=("python", "typescript"), default="python",
                    help="which of the dashboard's judges to run: python is classify.llm_verdicts, which production "
                         "runs; typescript is judge.ts, its port (needs Bun), recorded off the page")
-    e.add_argument("--against", default="",
-                   help="an earlier record to set this run beside: each score with the spread of its repeats, and "
-                        "the cases where the two never gave an answer in common")
     e.set_defaults(fn=cmd_eval)
+
+    ag = sub.add_parser("agree", help="two eval records side by side: do their judges score the same?")
+    ag.add_argument("this")
+    ag.add_argument("that")
+    ag.set_defaults(fn=cmd_agree)
 
     rv = sub.add_parser("review", help="mark tests as reviewed by the owner")
     rv.add_argument("match")

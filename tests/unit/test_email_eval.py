@@ -447,45 +447,71 @@ def record(judge, runs, cut="1500"):
                           "by_repeat": et.by_repeat(scores), "answers": et.answers(cases, runs)}]}
 
 
-def test_judges_no_further_apart_than_one_is_from_itself_agree():
-    python = record("python", [{"a": verdict(), "b": verdict()}, {"a": verdict(), "b": verdict(category="Personal")}])
-    typescript = record("typescript", [{"a": verdict(), "b": verdict()}, {"a": verdict(), "b": verdict()}])
-    got = et.agreement(typescript, python, "python.json")
+BOTH_RIGHT = {"a": verdict(), "b": verdict()}
+
+
+def test_chance_is_the_share_of_dealings_at_least_as_far_apart():
+    assert et.chance([1.0] * 4, [0.5] * 4) == round(2 / 70, 4), "only the deal itself and its mirror, of 70"
+    assert et.chance([1.0] * 5, [1.0, 1.0, 1.0, 1.0, 0.98]) == 1.0, "one flicker: wherever it's dealt, the same gap"
+    assert et.chance([0.9, 0.8, 1.0, 0.9], [0.9, 1.0, 0.8, 0.9]) == 1.0, "no gap at all"
+
+
+def test_a_judge_that_swings_where_the_other_holds_is_apart():
+    """The two judges' first run, dates caught per repeat. The swinging judge's own spread is wider than the
+    gap, which a rule that measured noise by spread called agreement. Only 12 of the 252 dealings are this far
+    apart: all four low repeats in one hand with any one of the six high ones, and those hands' mirrors."""
+    odds = et.chance([0.6842, 0.6842, 0.6842, 0.7895, 0.5789], [0.7895] * 5)
+    assert odds == round(12 / 252, 4) and odds < et.RARE
+
+
+def test_a_single_flicker_is_within_the_noise():
+    python = record("python", [BOTH_RIGHT] * 3 + [{"a": verdict(), "b": verdict(category="Personal")}])
+    typescript = record("typescript", [BOTH_RIGHT] * 4)
+    got = et.agreement(typescript, python)
     row = next(r for r in got["cuts"][0]["scores"] if r["key"] == "category")
     assert row == {"key": "category", "this": {"score": 1.0, "low": 1.0, "high": 1.0},
-                   "that": {"score": 0.75, "low": 0.5, "high": 1.0}, "gap": 0.25, "noise": 0.5, "within": True}
-    assert got["within_noise"] is True and got["cuts"][0]["never_alike"] == []
-    assert got["that"] == {"judge": "python", "classifier": "abc1234", "repeats": 2, "record": "python.json"}
+                   "that": {"score": 0.875, "low": 0.5, "high": 1.0}, "gap": 0.125, "chance": 1.0, "within": True}
+    assert got["within_noise"] is True
+    assert got["that"] == {"judge": "python", "classifier": "abc1234", "repeats": 4}
+    assert got["cuts"][0]["differing"] == [
+        {"id": "b", "field": "category", "apart": 0.25, "this": [{"said": "Work", "repeats": 4}],
+         "that": [{"said": "Personal", "repeats": 1}, {"said": "Work", "repeats": 3}]}]
 
 
 def test_a_steady_difference_is_outside_the_noise_and_names_its_case():
-    python = record("python", [{"a": verdict(), "b": verdict()}] * 2)
-    typescript = record("typescript", [{"a": verdict(), "b": verdict(category="Personal")}] * 2)
+    python = record("python", [BOTH_RIGHT] * 4)
+    typescript = record("typescript", [{"a": verdict(), "b": verdict(category="Personal")}] * 4)
     got = et.agreement(typescript, python)
     row = next(r for r in got["cuts"][0]["scores"] if r["key"] == "category")
-    assert (row["gap"], row["noise"], row["within"]) == (0.5, 0.0, False)
+    assert (row["gap"], row["chance"], row["within"]) == (0.5, round(2 / 70, 4), False)
     assert got["within_noise"] is False
-    assert got["cuts"][0]["never_alike"] == [{"id": "b", "field": "category", "this": ["Personal"], "that": ["Work"]}]
-    assert "APART" in et.describe_agreement(got)
+    assert got["cuts"][0]["differing"] == [
+        {"id": "b", "field": "category", "apart": 1.0, "this": [{"said": "Personal", "repeats": 4}],
+         "that": [{"said": "Work", "repeats": 4}]}]
+    told = et.describe_agreement(got)
+    assert "APART" in told and 'b category, 1.0 apart: "Personal" x4 beside "Work" x4' in told
 
 
 def test_answers_that_never_meet_show_even_when_the_scores_match():
     """Both judges get b's time wrong, each its own way: the same rates, and never one answer in common."""
-    python = record("python", [{"a": verdict(), "b": entry(90, time="10:00")}] * 2)
-    typescript = record("typescript", [{"a": verdict(), "b": entry(90, time="12:00")}] * 2)
+    python = record("python", [{"a": verdict(), "b": entry(90, time="10:00")}] * 4)
+    typescript = record("typescript", [{"a": verdict(), "b": entry(90, time="12:00")}] * 4)
     got = et.agreement(typescript, python)
     assert got["within_noise"] is True
-    assert got["cuts"][0]["never_alike"] == [{"id": "b", "field": "event", "this": [["2026-10-13", "12:00"]],
-                                              "that": [["2026-10-13", "10:00"]]}]
+    assert got["cuts"][0]["differing"] == [
+        {"id": "b", "field": "event", "apart": 1.0, "this": [{"said": ["2026-10-13", "12:00"], "repeats": 4}],
+         "that": [{"said": ["2026-10-13", "10:00"], "repeats": 4}]}]
 
 
 def test_records_that_cant_be_compared_are_refused():
-    runs = [{"a": verdict(), "b": verdict()}] * 2
+    runs = [BOTH_RIGHT] * 4
     old = record("python", runs)
     del old["variants"][0]["by_repeat"]
     with pytest.raises(ValueError, match="kept one by one"):
         et.agreement(record("typescript", runs), old)
-    with pytest.raises(ValueError, match="kept one by one"):
-        et.agreement(record("typescript", runs[:1]), record("python", runs))
+    with pytest.raises(ValueError, match="needs 4 or more"):
+        et.agreement(record("typescript", runs[:3]), record("python", runs)), "three a side can't show a difference"
     with pytest.raises(ValueError, match="share no cut"):
         et.agreement(record("typescript", runs, cut="600"), record("python", runs))
+    with pytest.raises(ValueError, match="11 a side"):
+        et.chance([1.0] * 12, [1.0] * 12)
