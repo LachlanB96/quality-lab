@@ -35,7 +35,7 @@ Nine, all real, one of them fixed since (BUG-006, the server's half of the close
 
 - **Review** (`qualitylab/analyst.py`): after the runs, Claude reads the run records and the test code, then writes an overview and suggestions. A script checks every test it names and every number it quotes against the records before anything is published, and strikes what doesn't match. The guardrails have their own unit tests.
 - **Suggestions** (`suggestions.json`): Claude proposes, I decide. Each one stays on the page with its status and my reason.
-- **Evals** (`qualitylab/evals/email_triage.py`): my email dashboard sorts mail with Claude Haiku and puts interview times in a calendar. The eval runs its real classifier over a made-up, labelled inbox at each length of email body it might be cut to, and sorts every miss into a prompt gap, a rubric gap or a product issue. Each length also records its token cost per mail and whether the certainty the model puts on each date matches how often those dates are right.
+- **Evals** (`qualitylab/evals/email_triage.py`): my email dashboard sorts mail with Claude Haiku and puts interview times in a calendar. The eval runs its real classifier over a made-up, labelled inbox at each length of email body it might be cut to, and sorts every miss into a prompt gap, a rubric gap or a product issue. Each length also records its token cost per mail and whether the certainty the model puts on each date matches how often those dates are right. The classifier is being ported from Python to TypeScript, so there's an eval for each (`--judge`), and one record can be set beside another to see whether the two score the same within the noise between repeats.
 
 I built this with Claude Code: it drafted the tests and the tooling. Right now it runs with no human review, as an experiment. Claude drafts the tests and reviews every run, a script checks each claim the review makes, and the page counts how many tests I've reviewed myself (`review.json` records which), so you can see exactly where that stands.
 
@@ -51,7 +51,7 @@ SPIRESCAPE_REPO=<checkout> uv run pytest tests -n 4                 # local: nee
 uv run ql run --target live      # a recorded run, into history/runs/
 uv run ql pull                   # CI's live run records (its live-run artifacts), into history/runs/
 uv run ql analyse                # the AI review (needs the claude CLI, signed in)
-uv run ql eval email             # the evals (needs the private classifier: EMAIL_DASHBOARD_DIR)
+uv run ql eval email             # the evals (needs the private classifier: EMAIL_DASHBOARD_DIR; --judge typescript needs Bun too)
 uv run ql build                  # the report page, into build/
 ```
 

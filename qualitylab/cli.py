@@ -3,7 +3,8 @@
     ql run --target local|live [--workers 4] [--label why]   one recorded run
     ql build [--out build/]                                   the report page from history
     ql analyse                                                Claude reviews the latest runs (see analyst.py)
-    ql eval email [--chars 600 full] [--repeats 2] [--experiment name]   the email-triage evals (see evals/)
+    ql eval email [--judge python|typescript] [--chars 600 full] [--repeats 2] [--experiment name] [--against record]
+                                                              the email-triage evals, one per judge (see evals/)
     ql review <test-id-substring> --status reviewed|rewritten [--note ...]
     ql suggestion <id> --status accepted|rejected|done [--note ...]
     ql nightly                                                run local + live, eval, analyse, build
@@ -56,7 +57,7 @@ def cmd_analyse(args: argparse.Namespace) -> int:
 def cmd_eval(args: argparse.Namespace) -> int:
     from .evals import email_triage
     return email_triage.main(repeats=args.repeats, chars=email_triage.parse_chars(args.chars),
-                             experiment=args.experiment)
+                             experiment=args.experiment, judge=args.judge, against=args.against)
 
 
 def _edit_json(path: Path, update) -> None:
@@ -117,7 +118,8 @@ def cmd_nightly(args: argparse.Namespace) -> int:
     codes = [cmd_run(argparse.Namespace(target="local", workers=4, label="nightly", pytest_args=[])),
              cmd_run(argparse.Namespace(target="live", workers=4, label="nightly", pytest_args=[]))]
     if not args.no_eval:
-        codes.append(cmd_eval(argparse.Namespace(repeats=2, chars=["600", "full"], experiment="")))
+        codes.append(cmd_eval(argparse.Namespace(repeats=2, chars=["600", "full"], experiment="", judge="python",
+                                                 against="")))
     if not args.no_ai:
         codes.append(cmd_analyse(argparse.Namespace(model="sonnet")))
     codes.append(cmd_build(argparse.Namespace(out=str(ROOT / "build"))))
@@ -152,6 +154,12 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--experiment", default="",
                    help="names a run that isn't the production classifier's record (a branch of classify.py, say): "
                         "it's kept in history/evals/experiments, off the page")
+    e.add_argument("--judge", choices=("python", "typescript"), default="python",
+                   help="which of the dashboard's judges to run: python is classify.llm_verdicts, which production "
+                        "runs; typescript is judge.ts, its port (needs Bun), recorded off the page")
+    e.add_argument("--against", default="",
+                   help="an earlier record to set this run beside: each score with the spread of its repeats, and "
+                        "the cases where the two never gave an answer in common")
     e.set_defaults(fn=cmd_eval)
 
     rv = sub.add_parser("review", help="mark tests as reviewed by the owner")
