@@ -205,18 +205,28 @@ def test_cuts_are_numbers_or_full():
 def test_the_full_body_is_never_cut():
     body = "x" * 10_000
     assert len(body[:et.body_limit(None)]) == 10_000
+    assert int(float(et.body_limit(None))) == et.body_limit(None), "judge.ts reads the cut as a JSON number"
     assert et.variant_name(None) == "full" and et.variant_name(600) == "600"
 
 
 def test_the_summary_lists_the_cuts_in_plain_words():
-    s = et.summary_text(50, 5, [600, 1000, 4000, None])
+    python = et.PythonJudge.through
+    s = et.summary_text(50, 5, [600, 1000, 4000, None], python, 600)
     assert ("each classified 5 times at each cut (the first 600, 1,000 and 4,000 characters and the whole body)"
             in s)
     assert s.endswith("Before: the first 600 characters of each body, as the dashboard sends today. "
                       "After: the whole body.")
-    assert et.summary_text(50, 8, [600]).endswith("(the first 600 characters) by Claude Haiku through the "
-                                                  "dashboard's own classify.llm_verdicts. Before: the first 600 "
-                                                  "characters of each body, as the dashboard sends today.")
+    assert et.summary_text(50, 8, [600], python, 600).endswith(
+        "(the first 600 characters) by Claude Haiku through the dashboard's own classify.llm_verdicts. Before: the "
+        "first 600 characters of each body, as the dashboard sends today.")
+
+
+def test_only_the_cut_the_dashboard_sends_is_called_todays():
+    """The dashboard's cut moved from 600 to 1,500, and the TypeScript judge isn't what it runs yet."""
+    assert "as the dashboard sends today" not in et.summary_text(50, 5, [600, None], et.PythonJudge.through, 1500)
+    s = et.summary_text(50, 5, [1500], et.TypeScriptJudge.through, et.TypeScriptJudge.production)
+    assert s.endswith("through the dashboard's judge.ts, the TypeScript port of classify.llm_verdicts. Before: the "
+                      "first 1,500 characters of each body.")
 
 
 def test_chars_sent_is_what_the_cut_lets_through():
@@ -327,3 +337,181 @@ def test_output_that_isnt_json_passes_through_and_is_counted_unmetered():
     assert et.token_use(meter.take(), mails=12) == {"calls": 1, "unmetered": 1, "input_per_mail": None,
                                                     "input_per_call": None, "cache_read_share": None,
                                                     "output_per_mail": None, "usd_per_1000_mails": None}
+
+
+# ---------- the two judges ----------
+
+def test_the_python_judge_reads_the_dashboards_cut_before_replacing_it(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+    (tmp_path / "classify.py").write_text(
+        "import subprocess\nBODY_CHARS = 1500\nINSTRUCTIONS = 'sort these'\n"
+        "def llm_verdicts(msgs, model, timeout):\n    return {0: {'cut': BODY_CHARS, 'model': model}}\n",
+        encoding="utf-8")
+    monkeypatch.delitem(sys.modules, "classify", raising=False)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    try:
+        judge = et.PythonJudge(tmp_path)
+        classify = sys.modules["classify"]
+        assert judge.verdicts([{}], 600) == {0: {"cut": 600, "model": "haiku"}}
+        assert judge.production == 1500 and judge.instructions() == "sort these"
+        assert classify.subprocess is judge.meter, "its claude -p calls are metered"
+        judge.close()
+        assert classify.BODY_CHARS == 1500 and classify.subprocess is subprocess, "the module is left as it was"
+    finally:
+        sys.modules.pop("classify", None)
+
+
+class FakeBun:
+    """Stands in for subprocess.run under the TypeScript judge."""
+
+    def __init__(self, stdout="{}", code=0, stderr=""):
+        self.stdout, self.code, self.stderr, self.asked = stdout, code, stderr, []
+
+    def __call__(self, cmd, **kwargs):
+        import subprocess
+        self.asked.append((cmd, kwargs))
+        return subprocess.CompletedProcess(cmd, self.code, stdout=self.stdout, stderr=self.stderr)
+
+
+def test_the_typescript_judge_sends_the_batch_on_stdin_and_reads_verdicts_by_place():
+    import json
+    from pathlib import Path
+    bun = FakeBun('{"0": {"category": "Work"}, "2": {"category": "Finance"}}')
+    judge = et.TypeScriptJudge(Path("comms"), "bun", run=bun)
+    batch = [{"id": "a"}, {"id": "b"}, {"id": "c"}]
+    assert judge.verdicts(batch, 1500) == {0: {"category": "Work"}, 2: {"category": "Finance"}}
+    cmd, kwargs = bun.asked[0]
+    assert cmd == ["bun", "judge.ts", "verdicts"] and kwargs["cwd"] == Path("comms")
+    assert json.loads(kwargs["input"]) == {"messages": batch, "model": "haiku", "timeoutSeconds": 180,
+                                           "bodyChars": 1500}
+    use = et.token_use(judge.take_calls(), mails=3)
+    assert (use["calls"], use["unmetered"], use["input_per_mail"]) == (1, 1, None), "judge.ts gives no token use"
+
+
+def test_a_judge_that_exits_badly_stops_the_eval():
+    from pathlib import Path
+    judge = et.TypeScriptJudge(Path("comms"), "bun", run=FakeBun("", code=1, stderr="Module not found"))
+    with pytest.raises(RuntimeError, match="Module not found"):
+        judge.verdicts([{"id": "a"}], 600)
+
+
+def test_bun_is_found_by_what_ql_bun_names_or_not_at_all(monkeypatch):
+    import sys
+    monkeypatch.setenv("QL_BUN", sys.executable)
+    assert et.find_bun().lower() == sys.executable.lower()
+    monkeypatch.setenv("QL_BUN", "no-such-bun-anywhere")
+    with pytest.raises(RuntimeError, match="no-such-bun-anywhere"):
+        et.find_bun()
+
+
+def test_mail_goes_in_batches_of_twelve_and_one_left_out_has_no_verdict():
+    cases = [{"id": f"c{i}", "from": ["N", "n@example.com"], "subject": "s", "body": "b", "bulk": False}
+             for i in range(14)]
+    sizes = []
+
+    class Judge:
+        def verdicts(self, batch, body_chars):
+            sizes.append((len(batch), body_chars))
+            return {i: {"for": m["id"]} for i, m in enumerate(batch) if m["id"] != "c13"}
+
+    got = et.classify_all(Judge(), cases, RECEIVED, 600)
+    assert sorted(sizes) == [(2, 600), (12, 600)]
+    assert got["c0"] == {"for": "c0"} and got["c12"] == {"for": "c12"}, "a verdict's place is its place in its batch"
+    assert got["c13"] is None and len(got) == 14
+
+
+def test_only_the_production_judges_own_run_is_the_pages():
+    assert et.record_path("S", "python", "") == et.EVALS / "S-email.json"
+    assert et.record_path("S", "typescript", "") == et.EXPERIMENTS / "S-email-typescript.json"
+    assert et.record_path("S", "python", "judges") == et.EXPERIMENTS / "S-email-judges.json"
+    assert et.record_path("S", "typescript", "judges") == et.EXPERIMENTS / "S-email-typescript-judges.json"
+
+
+# ---------- two records side by side ----------
+
+def test_a_repeat_with_no_answer_is_a_different_answer():
+    a, b = {"x": verdict()}, {"x": None}
+    scores = [[et.score_case(INTERVIEW, vs["x"])] for vs in (a, b)]
+    assert et.aggregate(scores, [a, b])["consistency"] == 0.0
+    assert et.answers([INTERVIEW], [a, b])["x"] == [["Work", "interview", ["SUPER IMPORTANT"], True,
+                                                     ["2026-10-13", "11:00"]], None]
+
+
+def record(judge, runs, cut="1500"):
+    """A record as main() writes it, as far as agreement() reads it: cases a and b, one verdict set per repeat."""
+    cases = [dated("a"), dated("b")]
+    scores = [[et.score_case(c, vs[c["id"]]) for c in cases] for vs in runs]
+    return {"judge": judge, "classifier": {"commit": "abc1234"}, "repeats": len(runs),
+            "variants": [{"name": cut, "scores": et.aggregate(scores, runs, cases),
+                          "by_repeat": et.by_repeat(scores), "answers": et.answers(cases, runs)}]}
+
+
+BOTH_RIGHT = {"a": verdict(), "b": verdict()}
+
+
+def test_chance_is_the_share_of_dealings_at_least_as_far_apart():
+    assert et.chance([1.0] * 4, [0.5] * 4) == round(2 / 70, 4), "only the deal itself and its mirror, of 70"
+    assert et.chance([1.0] * 5, [1.0, 1.0, 1.0, 1.0, 0.98]) == 1.0, "one flicker: wherever it's dealt, the same gap"
+    assert et.chance([0.9, 0.8, 1.0, 0.9], [0.9, 1.0, 0.8, 0.9]) == 1.0, "no gap at all"
+
+
+def test_a_judge_that_swings_where_the_other_holds_is_apart():
+    """The two judges' first run, dates caught per repeat. The swinging judge's own spread is wider than the
+    gap, which a rule that measured noise by spread called agreement. Only 12 of the 252 dealings are this far
+    apart: all four low repeats in one hand with any one of the six high ones, and those hands' mirrors."""
+    odds = et.chance([0.6842, 0.6842, 0.6842, 0.7895, 0.5789], [0.7895] * 5)
+    assert odds == round(12 / 252, 4) and odds < et.RARE
+
+
+def test_a_single_flicker_is_within_the_noise():
+    python = record("python", [BOTH_RIGHT] * 3 + [{"a": verdict(), "b": verdict(category="Personal")}])
+    typescript = record("typescript", [BOTH_RIGHT] * 4)
+    got = et.agreement(typescript, python)
+    row = next(r for r in got["cuts"][0]["scores"] if r["key"] == "category")
+    assert row == {"key": "category", "this": {"score": 1.0, "low": 1.0, "high": 1.0},
+                   "that": {"score": 0.875, "low": 0.5, "high": 1.0}, "gap": 0.125, "chance": 1.0, "within": True}
+    assert got["within_noise"] is True
+    assert got["that"] == {"judge": "python", "classifier": "abc1234", "repeats": 4}
+    assert got["cuts"][0]["differing"] == [
+        {"id": "b", "field": "category", "apart": 0.25, "this": [{"said": "Work", "repeats": 4}],
+         "that": [{"said": "Personal", "repeats": 1}, {"said": "Work", "repeats": 3}]}]
+
+
+def test_a_steady_difference_is_outside_the_noise_and_names_its_case():
+    python = record("python", [BOTH_RIGHT] * 4)
+    typescript = record("typescript", [{"a": verdict(), "b": verdict(category="Personal")}] * 4)
+    got = et.agreement(typescript, python)
+    row = next(r for r in got["cuts"][0]["scores"] if r["key"] == "category")
+    assert (row["gap"], row["chance"], row["within"]) == (0.5, round(2 / 70, 4), False)
+    assert got["within_noise"] is False
+    assert got["cuts"][0]["differing"] == [
+        {"id": "b", "field": "category", "apart": 1.0, "this": [{"said": "Personal", "repeats": 4}],
+         "that": [{"said": "Work", "repeats": 4}]}]
+    told = et.describe_agreement(got)
+    assert "APART" in told and 'b category, 1.0 apart: "Personal" x4 beside "Work" x4' in told
+
+
+def test_answers_that_never_meet_show_even_when_the_scores_match():
+    """Both judges get b's time wrong, each its own way: the same rates, and never one answer in common."""
+    python = record("python", [{"a": verdict(), "b": entry(90, time="10:00")}] * 4)
+    typescript = record("typescript", [{"a": verdict(), "b": entry(90, time="12:00")}] * 4)
+    got = et.agreement(typescript, python)
+    assert got["within_noise"] is True
+    assert got["cuts"][0]["differing"] == [
+        {"id": "b", "field": "event", "apart": 1.0, "this": [{"said": ["2026-10-13", "12:00"], "repeats": 4}],
+         "that": [{"said": ["2026-10-13", "10:00"], "repeats": 4}]}]
+
+
+def test_records_that_cant_be_compared_are_refused():
+    runs = [BOTH_RIGHT] * 4
+    old = record("python", runs)
+    del old["variants"][0]["by_repeat"]
+    with pytest.raises(ValueError, match="kept one by one"):
+        et.agreement(record("typescript", runs), old)
+    with pytest.raises(ValueError, match="needs 4 or more"):
+        et.agreement(record("typescript", runs[:3]), record("python", runs)), "three a side can't show a difference"
+    with pytest.raises(ValueError, match="share no cut"):
+        et.agreement(record("typescript", runs, cut="600"), record("python", runs))
+    with pytest.raises(ValueError, match="11 a side"):
+        et.chance([1.0] * 12, [1.0] * 12)
