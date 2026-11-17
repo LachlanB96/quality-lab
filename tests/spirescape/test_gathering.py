@@ -30,9 +30,10 @@ def test_gathering_shows_a_progress_status(player, budget, kind, def_id, verb, t
 
 
 def test_chopping_without_an_axe_is_refused(player, budget):
-    tree = player.nearest(EntityKind.NODE, "tree")
-    player.send(m.Interact(entity_id=tree.id, action="Chop"))
-    player.wait_until(lambda s: "You need a Bronze Axe to chop that." in s.notices, budget.ticks(60), "refusal")
+    """Chop goes to a tree that isn't depleted: the server drops an action a node doesn't offer without a word, and a
+    tree another test on this worker's server just emptied is back only 8 ticks later (failed the check 2026-11-17)."""
+    play.interact(player, EntityKind.NODE, "tree", "Chop", lambda s: "You need a Bronze Axe to chop that." in s.notices,
+                  budget, "refusal", ticks=60)
     assert player.count("logs") == 0
 
 
