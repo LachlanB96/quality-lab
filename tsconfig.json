@@ -1,0 +1,8 @@
+{
+  // tsc over the dashboard (dashboard/), on the owner's PC only: it extends the megaproject's shared base, which a
+  // clone elsewhere doesn't have. The report page's script has its own (qualitylab/report/tsconfig.json).
+  "extends": "megaproject/tsconfig.base.json",
+  "compilerOptions": { "lib": ["es2024", "dom", "dom.iterable"], "types": ["bun"], "module": "preserve" },
+  "include": ["dashboard/**/*.ts"],
+  "exclude": ["node_modules", ".claude"]
+}

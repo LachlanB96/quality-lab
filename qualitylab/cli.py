@@ -10,6 +10,7 @@
     ql suggestion <id> --status accepted|rejected|done [--note ...]
     ql nightly                                                run local + live, eval, analyse, build
     ql pull [--since YYYY-MM-DD] [--limit 40]                 CI's live run records (its live-run artifacts) into history/runs
+    ql status [--root DIR]                                    the lab's state as JSON, which its dashboard draws
 """
 from __future__ import annotations
 
@@ -67,6 +68,12 @@ def cmd_agree(args: argparse.Namespace) -> int:
     from .evals import email_triage
     this, that = (json.loads(Path(p).read_text(encoding="utf-8")) for p in (args.this, args.that))
     print(email_triage.describe_agreement(email_triage.agreement(this, that)))
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    from . import status
+    sys.stdout.write(json.dumps(status.status(Path(args.root))) + "\n")   # ASCII escapes: no console code page can break it
     return 0
 
 
@@ -146,6 +153,10 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--label", default="manual")
     r.add_argument("pytest_args", nargs=argparse.REMAINDER)
     r.set_defaults(fn=cmd_run)
+
+    st = sub.add_parser("status", help="the lab's state as JSON, which its dashboard draws")
+    st.add_argument("--root", default=str(ROOT), help="the lab to read (its history, findings and decisions)")
+    st.set_defaults(fn=cmd_status)
 
     b = sub.add_parser("build", help="build the report page")
     b.add_argument("--out", default=str(ROOT / "build"))
