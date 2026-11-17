@@ -82,7 +82,9 @@ def test_an_unanswered_upgrade_is_a_named_timeout_with_the_servers_health(stalli
         GameClient(url, connect_timeout=0.3, health_url=healthz)
     e = info.value
     assert (e.phase, e.attempts) == ("upgrade", 1)
-    assert 0.3 <= e.elapsed < 1.0
+    # the library's timer can end up to one Windows timer tick (15.6 ms) before perf_counter reaches 0.3 s
+    # (0.2915 s in the check of 2026-11-18)
+    assert 0.3 - 0.016 <= e.elapsed < 1.0
     assert str(e.__cause__) == UPGRADE_TIMEOUT_TEXT, "the phase is read from the library's wording"
     assert "TCP and TLS connected, then the WebSocket upgrade got no answer in 0." in str(e)
     assert "/healthz answered 'ok 0 online' in" in str(e)
