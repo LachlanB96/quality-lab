@@ -3,7 +3,6 @@ word from the same moment, and open_client retries it once, only where the calle
 import http.server
 import socket
 import threading
-import time
 
 import pytest
 from websockets.sync.server import serve
@@ -14,16 +13,17 @@ pytestmark = [pytest.mark.unit, pytest.mark.area("client")]
 
 
 class StallingServer:
-    """A real WebSocket server whose first `stall` upgrades are answered too late for the client: from the
-    client's side, no answer at all, which is BUG-008's shape."""
+    """A real WebSocket server whose first `stall` upgrades go unanswered until the test is over: from the
+    client's side, no answer at all, which is BUG-008's shape. Held by an event rather than a sleep, so a run the
+    Warden pauses and resumes can't wake the server before the client's timeout (it did on 2026-11-18)."""
 
-    def __init__(self, stall: int, delay: float = 1.5) -> None:
-        self.stall, self.delay, self.requests = stall, delay, 0
+    def __init__(self, stall: int) -> None:
+        self.stall, self.requests, self.released = stall, 0, threading.Event()
 
     def process_request(self, connection, request):
         self.requests += 1
         if self.requests <= self.stall:
-            time.sleep(self.delay)
+            self.released.wait(30)
         return None
 
     @staticmethod
@@ -37,18 +37,19 @@ class StallingServer:
 
 @pytest.fixture
 def stalling():
-    servers = []
+    started = []
 
     def start(stall: int):
         srv = StallingServer(stall)
         server = serve(StallingServer.handler, "127.0.0.1", 0, process_request=srv.process_request)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        servers.append(server)
+        started.append((srv, server))
         return srv, f"ws://127.0.0.1:{server.socket.getsockname()[1]}/ws"
 
     yield start
-    for s in servers:
-        s.shutdown()
+    for srv, server in started:
+        srv.released.set()
+        server.shutdown()
 
 
 @pytest.fixture
