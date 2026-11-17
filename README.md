@@ -50,7 +50,7 @@ SPIRESCAPE_REPO=<checkout> uv run pytest tests -n 4                 # local: nee
 
 uv run ql run --target live      # a recorded run, into history/runs/
 uv run ql pull                   # CI's live run records (its live-run artifacts), into history/runs/
-uv run ql analyse                # the AI review (needs the claude CLI, signed in)
+uv run ql analyse                # the AI review (needs Oh My Pi's omp, signed in; QL_OMP names it when the omp on PATH is a shell script)
 uv run ql eval email             # the evals (needs the private classifier: EMAIL_DASHBOARD_DIR; --judge typescript needs Bun too)
 uv run ql build                  # the report page, into build/
 ```

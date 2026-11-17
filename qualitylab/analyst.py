@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import history as h
-from .claude import ClaudeError, ask
+from .omp import OmpError, ask
 
 ROOT = Path(__file__).resolve().parent.parent
 TEST_DIRS = ("tests/spirescape", "tests/unit")
@@ -241,7 +241,7 @@ def main(model: str = "sonnet", root: Path = ROOT) -> int:
     context = "FACTS\n" + json.dumps(facts, indent=1) + "\n\nTEST SOURCES\n" + test_sources(root)
     try:
         reply = ask(INSTRUCTION, context, SCHEMA, model=model)
-    except ClaudeError as e:
+    except OmpError as e:
         print(f"analysis skipped: {e}")
         return 1
     clean, report = check(reply.data, facts)

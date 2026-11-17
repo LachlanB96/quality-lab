@@ -500,7 +500,7 @@ def triage(judge, cases_by_id: dict, found: list[dict], body_chars: int, judge_m
         else:
             for_judge.append(miss)
     if for_judge:
-        from ..claude import ClaudeError, ask
+        from ..omp import OmpError, ask
         context = "CLASSIFIER INSTRUCTIONS\n" + judge.instructions() + "\n\nMISSES\n" + json.dumps([
             {"id": m["id"], "subject": cases_by_id[m["id"]]["subject"], "from": cases_by_id[m["id"]]["from"],
              "bulk": cases_by_id[m["id"]]["bulk"], "body": cases_by_id[m["id"]]["body"],
@@ -509,7 +509,7 @@ def triage(judge, cases_by_id: dict, found: list[dict], body_chars: int, judge_m
         try:
             reply = ask(JUDGE_INSTRUCTION, context, JUDGE_SCHEMA, model=judge_model)
             by_id = {v["id"]: v for v in reply.data["verdicts"]}
-        except ClaudeError as e:
+        except OmpError as e:
             by_id = {}
             print(f"judge skipped: {e}")
         for m in for_judge:

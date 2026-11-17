@@ -27,7 +27,7 @@ The test code is drafted with Claude. Since October 2026 the suite runs with no 
 | `tests/unit/` | Tests of this repo's own code. No server |
 | `tests/spirescape/` | The suite. Markers name the layer (`contract`, `integration`, `e2e`, `property`, `robustness`, `data`, `perf`, `ui`) and `area(...)` names the feature |
 | `qualitylab/history.py` | Analytics over run records: summaries, layer and area matrices, known bugs by id, flaky tests, metric series, protocol coverage |
-| `qualitylab/analyst.py` | The AI review: `claude -p` (Sonnet, no tools) over the facts and test sources, then deterministic checks that strike unknown test ids and numbers not in the facts. Suggestions merge into `suggestions.json` without touching decisions |
+| `qualitylab/analyst.py` | The AI review: Sonnet through `omp -p` (`qualitylab/omp.py`: no tools, no context files, the answer checked against a JSON Schema here, since omp has no schema flag) over the facts and test sources, then deterministic checks that strike unknown test ids and numbers not in the facts. Suggestions merge into `suggestions.json` without touching decisions |
 | `qualitylab/evals/email_triage.py` | Two evals of the private Comms' dashboard's mail judge (found via `EMAIL_DASHBOARD_DIR`), one per judge (the owner's answer to Comms, 2026-11-10: two evals, Python and TypeScript, not a replacement): `--judge python` imports `classify.llm_verdicts`, which production runs, and `--judge typescript` asks `bun judge.ts verdicts`, its port, which production moves to once the two agree (then `PRODUCTION_JUDGE` changes). Both run `evals/email_triage/cases.json`, a made-up labelled inbox, at each body cut asked for (`--chars 600 1000 full`). Records per cut the scores, each repeat's own scores and answers, the reply score per tagged group, token use per mail (from `claude -p`'s JSON, through a meter around classify's subprocess; judge.ts gives none, so its calls count as unmetered), and how well Haiku's date certainty is calibrated. Misses are sorted into product issue (truncation, by code) or prompt gap / rubric gap / product issue (Sonnet judge). `ql agree <record> <record>` sets two records side by side (`agreement`, which asks Claude nothing): each score with the spread of its repeats and the chance of a gap that wide (an exact permutation test over the repeats, apart when under 1 in 20, four repeats a side at least), then the cases the two answered most differently. Never judge agreement by one judge's own spread: a first rule that did called a judge that lost dates in three repeats of five "within the noise" of one that lost none (2026-11-17). "As the dashboard sends today" is said only of the cut `classify.BODY_CHARS` holds when the eval starts, never a number typed here |
 | `qualitylab/report/` | `build.py` shapes history into JSON and builds the page: `template.html` is its markup and style, `page.ts` its script (TypeScript 7, type-checked by `tests/unit/test_page.py`, bundled into the page by esbuild; both from `package.json`, so `npm ci` once after cloning). No external loads; fonts self-hosted under OFL |
 | `history/runs/`, `history/analysis/`, `history/evals/` | Generated records. Committed: they're the page's data. `history/evals/experiments/` keeps eval runs of a classifier that isn't production's (`--experiment`, and every `--judge typescript` run while production runs the Python), which the page doesn't show |
@@ -53,7 +53,7 @@ uv run pytest tests/spirescape --target live -n 4 --dist loadgroup  # the public
 uv run pytest tests/unit                                            # no server
 
 uv run ql run --target local|live     # a recorded run into history/runs/
-uv run ql analyse                     # AI review + suggestions
+uv run ql analyse                     # AI review + suggestions; needs omp (QL_OMP, below)
 uv run ql eval email                  # needs EMAIL_DASHBOARD_DIR; --chars 600 1000 ... full, --repeats N
 uv run ql eval email --judge typescript    # Comms' judge.ts instead of classify.py; needs Bun (QL_BUN names its executable when the bun on PATH is a shell script)
 uv run ql eval email --experiment <name>   # a branch of classify.py (EMAIL_DASHBOARD_DIR at its worktree), kept off the page
@@ -63,6 +63,8 @@ uv run ql build                       # build/index.html
 uv run ql review <id-substring> --status reviewed|rewritten
 uv run ql suggestion S-001 --status accepted|rejected|done --note "..."
 ```
+
+`ql analyse` and the eval's Sonnet judge run headless Oh My Pi (`omp -p`), never `claude -p`: nothing on the owner's PC starts Claude Code since 2026-11-17 (the owner's word that day, passed on by ToolBelt's InMail). There the `omp` on PATH is a shell script a Python process can't start, so set `QL_OMP` to omp's line from the index's names.json first, in bash `export QL_OMP=$(jq -c .commands.omp "$(paths at @Blueprint:names-json)")`: omp started by its name, never by a path to its own files. The classifier's own Haiku calls are Comms' to move; the eval's meter reads `claude -p`'s JSON until they do.
 
 CI (`.github/workflows/`): the leak check, unit tests on every push, and the live suite on every push and nightly. CI can't run the local target (the server source is private), and it can't commit, so its run records come back with `ql pull` (each run's `live-run` artifact) and get committed like any record.
 
