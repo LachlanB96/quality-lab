@@ -144,15 +144,30 @@ def arrow_chain(c: GameClient, budget: Budget) -> None:
 
 
 def pick_cards(c: GameClient, snap: m.CombatSnapshot) -> list[int]:
-    """A simple fighter: arrows first, then anything that hits or blocks, within this turn's energy."""
+    """A simple fighter, within this turn's energy: food while none of its healing would be wasted, then arrows,
+    then anything that hits or blocks. Old Bram's kit has two breads; a fighter that never ate them lost the
+    tutorial's rat about once in 200 fights, on misses alone."""
     energy = snap.player.energy
+    hp, max_hp = snap.player.hp, snap.player.max_hp
     cards = c.read(lambda s: s.cards)
+
+    def order(h) -> int:
+        d = cards[h.def_id]
+        return 0 if d.heal > 0 else 1 if h.def_id == "bronze_arrows" else 2
+
     chosen = []
-    for card in sorted(snap.player.hand, key=lambda h: 0 if h.def_id == "bronze_arrows" else 1):
+    for card in sorted(snap.player.hand, key=order):
         d = cards[card.def_id]
-        if d.cost <= energy and (d.damage > 0 or d.block > 0):
-            chosen.append(card.instance_id)
-            energy -= d.cost
+        if d.cost > energy:
+            continue
+        if d.heal > 0:
+            if hp + d.heal > max_hp:
+                continue
+            hp += d.heal
+        elif d.damage <= 0 and d.block <= 0:
+            continue
+        chosen.append(card.instance_id)
+        energy -= d.cost
     return chosen
 
 
