@@ -1,0 +1,19 @@
+{
+  "summary": "A public pytest suite for the SpireScape game server, tested from outside over its WebSocket protocol, evals of Comms' email classifier, and the report page that shows both; its dashboard at /d/quality-lab",
+  "implements": {
+    "@Dashboards:dashboard-interface": {
+      "file": "dashboard/quality-lab-dashboard.ts",
+      "type": "Dashboard",
+      "with": {
+        "name": "quality-lab",
+        "icon": "🧪"
+      }
+    }
+  },
+  "uses": {
+    "@Blueprint:typescript": "the base tsconfig the dashboard's tsc extends, check.cts (tsc, the implements check and the dashboard's test, which tests/unit/test_dashboard.py runs), names() and dom.ts's serverCtx for its test",
+    "@Dashboards:contract": "the Ctx type the dashboard's view(ctx) takes",
+    "@Dashboards:view": "the standard the dashboard's view is said in, with counting(), and viewProblem, which its test holds the view to",
+    "@Dashboards:registry": "the dashboard's test asks the registry that its page is registered with the Dashboards server, as this module, and taken"
+  }
+}
