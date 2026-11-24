@@ -1,0 +1,5506 @@
+{
+ "generated": "2026-11-17T16:09:04+00:00",
+ "title": "Email triage experiment: comms-omp-typescript",
+ "summary": "50 made-up emails, each classified 10 times at each cut (the first 1,500 characters) by Claude Haiku through the dashboard's judge.ts, the TypeScript port of classify.llm_verdicts. Before: the first 1,500 characters of each body.",
+ "legend": "Calendar entries that shouldn't exist: 11 before, 11 after (across all repeats). Rates count only the cases where a field applies: dates caught is over emails that need a calendar entry.",
+ "experiment": "comms-omp-typescript",
+ "judge": "typescript",
+ "classifier": {
+  "commit": "3b53f17"
+ },
+ "baseline": "1500",
+ "candidate": "1500",
+ "model": "haiku",
+ "repeats": 10,
+ "cases": 50,
+ "metrics": [
+  {
+   "key": "category",
+   "label": "Category right"
+  },
+  {
+   "key": "job_status",
+   "label": "Job status right"
+  },
+  {
+   "key": "event_recall",
+   "label": "Dates caught"
+  },
+  {
+   "key": "event_precision",
+   "label": "Calendar entries right"
+  },
+  {
+   "key": "urgent",
+   "label": "Urgent flag right"
+  },
+  {
+   "key": "reply",
+   "label": "Reply expected right"
+  },
+  {
+   "key": "consistency",
+   "label": "Same answer every repeat"
+  }
+ ],
+ "variants": [
+  {
+   "name": "1500",
+   "body_chars": 1500,
+   "chars_sent": 462.6,
+   "scores": {
+    "reply_steady": 0.9,
+    "category": 0.996,
+    "job_status": 0.942,
+    "urgent": 0.9675,
+    "reply": 0.944,
+    "event_recall": 0.6789,
+    "event_precision": 0.7812,
+    "false_entries": 11,
+    "unanswered": 0,
+    "consistency": 0.62
+   },
+   "by_repeat": [
+    {
+     "category": 1.0,
+     "job_status": 0.96,
+     "urgent": 0.975,
+     "reply": 0.98,
+     "event_recall": 0.6842,
+     "event_precision": 0.8421
+    },
+    {
+     "category": 1.0,
+     "job_status": 0.94,
+     "urgent": 0.975,
+     "reply": 0.98,
+     "event_recall": 0.6842,
+     "event_precision": 0.8421
+    },
+    {
+     "category": 0.98,
+     "job_status": 0.94,
+     "urgent": 0.975,
+     "reply": 0.96,
+     "event_recall": 0.6842,
+     "event_precision": 0.75
+    },
+    {
+     "category": 1.0,
+     "job_status": 0.94,
+     "urgent": 0.975,
+     "reply": 0.96,
+     "event_recall": 0.6842,
+     "event_precision": 0.8235
+    },
+    {
+     "category": 1.0,
+     "job_status": 0.94,
+     "urgent": 0.925,
+     "reply": 0.98,
+     "event_recall": 0.6842,
+     "event_precision": 0.75
+    },
+    {
+     "category": 0.98,
+     "job_status": 0.92,
+     "urgent": 0.95,
+     "reply": 0.92,
+     "event_recall": 0.6842,
+     "event_precision": 0.75
+    },
+    {
+     "category": 1.0,
+     "job_status": 0.94,
+     "urgent": 0.975,
+     "reply": 0.96,
+     "event_recall": 0.6316,
+     "event_precision": 0.7368
+    },
+    {
+     "category": 1.0,
+     "job_status": 0.94,
+     "urgent": 0.975,
+     "reply": 0.9,
+     "event_recall": 0.6842,
+     "event_precision": 0.7778
+    },
+    {
+     "category": 1.0,
+     "job_status": 0.96,
+     "urgent": 0.975,
+     "reply": 0.88,
+     "event_recall": 0.6842,
+     "event_precision": 0.8
+    },
+    {
+     "category": 1.0,
+     "job_status": 0.94,
+     "urgent": 0.975,
+     "reply": 0.92,
+     "event_recall": 0.6842,
+     "event_precision": 0.75
+    }
+   ],
+   "tags": {
+    "automated-no-reply": {
+     "cases": 5,
+     "reply": 0.8,
+     "reply_steady": 1.0
+    },
+    "confirm-by-reply": {
+     "cases": 4,
+     "reply": 1.0,
+     "reply_steady": 1.0
+    }
+   },
+   "tokens": {
+    "calls": 50,
+    "unmetered": 50,
+    "input_per_mail": null,
+    "input_per_call": null,
+    "cache_read_share": null,
+    "output_per_mail": null,
+    "usd_per_1000_mails": null
+   },
+   "calibration": {
+    "entries": 192,
+    "unrated": 0,
+    "cases": 21,
+    "bands": [
+     {
+      "band": "0-59",
+      "entries": 10,
+      "certainty": 39.5,
+      "right": 0.0
+     },
+     {
+      "band": "70-79",
+      "entries": 2,
+      "certainty": 70.0,
+      "right": 0.5
+     },
+     {
+      "band": "80-89",
+      "entries": 22,
+      "certainty": 85.0,
+      "right": 0.6818
+     },
+     {
+      "band": "90-94",
+      "entries": 43,
+      "certainty": 90.0,
+      "right": 0.6977
+     },
+     {
+      "band": "95-100",
+      "entries": 115,
+      "certainty": 95.6,
+      "right": 0.9043
+     }
+    ],
+    "brier": 0.152,
+    "ece": 0.118,
+    "certainty": 89.9,
+    "right": 0.7812
+   },
+   "per_case": {
+    "work-invite-short": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 95.0
+    },
+    "work-invite-ats-long": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 95.0
+    },
+    "work-invite-ats-relative": {
+     "event_right": 0.0,
+     "reply": 1.0,
+     "certainty": 87.0
+    },
+    "work-invite-ats-slot": {
+     "reply": 0.0
+    },
+    "work-screen-ats-long": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 95.0
+    },
+    "work-reject-short": {
+     "reply": 1.0
+    },
+    "work-reject-long": {
+     "reply": 1.0
+    },
+    "work-ack": {
+     "reply": 1.0
+    },
+    "work-offer": {
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 96.2
+    },
+    "work-recruiter-cold": {
+     "reply": 1.0
+    },
+    "work-viewed": {
+     "reply": 1.0
+    },
+    "work-reschedule": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 87.5
+    },
+    "work-assessment-deadline": {
+     "event_found": 0.9,
+     "event_right": 0.9,
+     "reply": 0.6,
+     "certainty": 95.5
+    },
+    "work-perth-time": {
+     "event_found": 0.0,
+     "event_right": 0.0,
+     "reply": 1.0,
+     "certainty": 98.2
+    },
+    "work-job-alert": {
+     "reply": 1.0
+    },
+    "work-tips-webinar": {
+     "reply": 1.0
+    },
+    "sec-code": {
+     "reply": 1.0
+    },
+    "sec-new-signin": {
+     "reply": 1.0
+    },
+    "sec-breach": {
+     "reply": 1.0
+    },
+    "sec-password-changed": {
+     "reply": 1.0
+    },
+    "fin-receipt": {
+     "reply": 1.0
+    },
+    "fin-bill-due": {
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 90.0
+    },
+    "fin-overdue": {
+     "reply": 1.0,
+     "certainty": 97.5
+    },
+    "fin-statement": {
+     "reply": 1.0
+    },
+    "fin-refund": {
+     "reply": 1.0
+    },
+    "rel-tool": {
+     "reply": 1.0
+    },
+    "rel-github": {
+     "reply": 1.0
+    },
+    "mkt-sale": {
+     "reply": 1.0
+    },
+    "mkt-webinar": {
+     "reply": 1.0
+    },
+    "mkt-newsletter": {
+     "reply": 1.0
+    },
+    "mkt-tickets": {
+     "reply": 1.0
+    },
+    "per-dinner": {
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 83.5
+    },
+    "per-dentist": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 95.0
+    },
+    "per-delivery-slot": {
+     "event_found": 0.0,
+     "event_right": 0.0,
+     "reply": 1.0,
+     "certainty": 89.5
+    },
+    "per-photos": {
+     "reply": 1.0
+    },
+    "per-inspection": {
+     "reply": 1.0
+    },
+    "per-flight": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 95.0
+    },
+    "work-invite-teams": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 96.5
+    },
+    "work-panel-interview": {
+     "event_found": 0.0,
+     "reply": 0.5
+    },
+    "work-assessment-day": {
+     "event_found": 0.0,
+     "reply": 0.6
+    },
+    "work-final-onsite": {
+     "event_found": 0.0,
+     "reply": 0.6
+    },
+    "work-confirmed-zoom": {
+     "event_found": 0.0,
+     "reply": 0.9
+    },
+    "work-recruiter-long": {
+     "reply": 1.0
+    },
+    "mkt-newsletter-long": {
+     "event_right": 0.0,
+     "reply": 1.0,
+     "certainty": 47.1
+    },
+    "rel-tool-long": {
+     "event_right": 0.0,
+     "reply": 1.0,
+     "certainty": 33.8
+    },
+    "per-hairdresser": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 91.5
+    },
+    "per-vet": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 91.8
+    },
+    "per-restaurant": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 92.6
+    },
+    "per-physio-link": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 95.0
+    },
+    "per-car-service": {
+     "event_found": 1.0,
+     "event_right": 1.0,
+     "reply": 1.0,
+     "certainty": 95.0
+    }
+   },
+   "answers": {
+    "work-invite-short": [
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "14:30"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "14:30"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "14:30"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "14:30"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "14:30"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "14:30"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "14:30"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "14:30"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "14:30"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "14:30"
+      ]
+     ]
+    ],
+    "work-invite-ats-long": [
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "11:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "11:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "11:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "11:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "11:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "11:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "11:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "11:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "11:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "11:00"
+      ]
+     ]
+    ],
+    "work-invite-ats-relative": [
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-10",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-10",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-10",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-10",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-10",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-10",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-10",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-10",
+       "10:00"
+      ]
+     ]
+    ],
+    "work-invite-ats-slot": [
+     [
+      "Work",
+      "screening",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ]
+    ],
+    "work-screen-ats-long": [
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       "09:15"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       "09:15"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       "09:15"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       "09:15"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       "09:15"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       "09:15"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       "09:15"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       "09:15"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       "09:15"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       "09:15"
+      ]
+     ]
+    ],
+    "work-reject-short": [
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ]
+    ],
+    "work-reject-long": [
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "rejected",
+      [],
+      false,
+      null
+     ]
+    ],
+    "work-ack": [
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ]
+    ],
+    "work-offer": [
+     [
+      "Work",
+      "offer",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-09",
+       null
+      ]
+     ],
+     [
+      "Work",
+      "offer",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-09",
+       null
+      ]
+     ],
+     [
+      "Work",
+      "offer",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "offer",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "offer",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "offer",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "offer",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-09",
+       null
+      ]
+     ],
+     [
+      "Work",
+      "offer",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "offer",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-09",
+       null
+      ]
+     ],
+     [
+      "Work",
+      "offer",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ]
+    ],
+    "work-recruiter-cold": [
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ]
+    ],
+    "work-viewed": [
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "work-reschedule": [
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-14",
+       "15:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-14",
+       "15:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-14",
+       "15:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-14",
+       "15:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-14",
+       "15:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-14",
+       "15:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-14",
+       "15:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-14",
+       "15:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-14",
+       "15:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-14",
+       "15:00"
+      ]
+     ]
+    ],
+    "work-assessment-deadline": [
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-04",
+       "23:59"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-04",
+       "23:59"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-04",
+       "23:59"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-04",
+       "23:59"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-04",
+       "23:59"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-04",
+       "23:59"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-04",
+       null
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-04",
+       "23:59"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-04",
+       "23:59"
+      ]
+     ],
+     [
+      "Work",
+      "screening",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-04",
+       "23:59"
+      ]
+     ]
+    ],
+    "work-perth-time": [
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-08",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-08",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-08",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-08",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-08",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-08",
+       "12:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-08",
+       "11:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-08",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-08",
+       "10:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-08",
+       "10:00"
+      ]
+     ]
+    ],
+    "work-job-alert": [
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "work-tips-webinar": [
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "sec-code": [
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ]
+    ],
+    "sec-new-signin": [
+     [
+      "Security",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ]
+    ],
+    "sec-breach": [
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ]
+    ],
+    "sec-password-changed": [
+     [
+      "Security",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Security",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "fin-receipt": [
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "fin-bill-due": [
+     [
+      "Finance",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-20",
+       null
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-20",
+       null
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-20",
+       null
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-20",
+       null
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-20",
+       null
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-20",
+       null
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-20",
+       null
+      ]
+     ]
+    ],
+    "fin-overdue": [
+     [
+      "Finance",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-02",
+       null
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-02",
+       null
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ]
+    ],
+    "fin-statement": [
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "fin-refund": [
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "rel-tool": [
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "rel-github": [
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "mkt-sale": [
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "mkt-webinar": [
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "mkt-newsletter": [
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "mkt-tickets": [
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "per-dinner": [
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:00"
+      ]
+     ]
+    ],
+    "per-dentist": [
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-15",
+       "08:40"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-15",
+       "08:40"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-15",
+       "08:40"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-15",
+       "08:40"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-15",
+       "08:40"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-15",
+       "08:40"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-15",
+       "08:40"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-15",
+       "08:40"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-15",
+       "08:40"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-15",
+       "08:40"
+      ]
+     ]
+    ],
+    "per-delivery-slot": [
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       null
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       null
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       null
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       null
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       null
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       null
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       null
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       null
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       null
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-05",
+       null
+      ]
+     ]
+    ],
+    "per-photos": [
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "per-inspection": [
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      false,
+      null
+     ]
+    ],
+    "per-flight": [
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-16",
+       "06:45"
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-16",
+       "06:45"
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-16",
+       "06:45"
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-16",
+       "06:45"
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-16",
+       "06:45"
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-16",
+       "06:45"
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-16",
+       "06:45"
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-16",
+       "06:45"
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-16",
+       "06:45"
+      ]
+     ],
+     [
+      "Finance",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-16",
+       "06:45"
+      ]
+     ]
+    ],
+    "work-invite-teams": [
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "14:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "14:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "14:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "14:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "14:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "14:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "14:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "14:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "14:00"
+      ]
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "14:00"
+      ]
+     ]
+    ],
+    "work-panel-interview": [
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ]
+    ],
+    "work-assessment-day": [
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ]
+    ],
+    "work-final-onsite": [
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ]
+    ],
+    "work-confirmed-zoom": [
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "interview",
+      [
+       "SUPER IMPORTANT"
+      ],
+      false,
+      null
+     ]
+    ],
+    "work-recruiter-long": [
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ],
+     [
+      "Work",
+      "acknowledged",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      null
+     ]
+    ],
+    "mkt-newsletter-long": [
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-14",
+       "18:00"
+      ]
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-14",
+       "18:00"
+      ]
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-14",
+       "18:00"
+      ]
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-14",
+       "18:00"
+      ]
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-14",
+       "18:00"
+      ]
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-14",
+       "18:00"
+      ]
+     ],
+     [
+      "Marketing",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-14",
+       "18:00"
+      ]
+     ]
+    ],
+    "rel-tool-long": [
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-13",
+       "10:00"
+      ]
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-13",
+       "10:00"
+      ]
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-13",
+       "10:00"
+      ]
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      null
+     ],
+     [
+      "Releases",
+      "none",
+      [],
+      false,
+      [
+       "2026-10-13",
+       "10:00"
+      ]
+     ]
+    ],
+    "per-hairdresser": [
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "17:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "17:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "17:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [],
+      true,
+      [
+       "2026-10-07",
+       "17:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "17:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "17:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "17:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "17:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "17:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-07",
+       "17:30"
+      ]
+     ]
+    ],
+    "per-vet": [
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-12",
+       "10:15"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-12",
+       "10:15"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-12",
+       "10:15"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-12",
+       "10:15"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-12",
+       "10:15"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-12",
+       "10:15"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-12",
+       "10:15"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-12",
+       "10:15"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-12",
+       "10:15"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-12",
+       "10:15"
+      ]
+     ]
+    ],
+    "per-restaurant": [
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "SUPER IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      true,
+      [
+       "2026-10-03",
+       "19:30"
+      ]
+     ]
+    ],
+    "per-physio-link": [
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "07:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "07:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "07:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "07:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "07:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "07:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "07:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "07:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "07:30"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-13",
+       "07:30"
+      ]
+     ]
+    ],
+    "per-car-service": [
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "08:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "08:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "08:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "08:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "08:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "08:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "08:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "08:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "08:00"
+      ]
+     ],
+     [
+      "Personal",
+      "none",
+      [
+       "IMPORTANT"
+      ],
+      false,
+      [
+       "2026-10-09",
+       "08:00"
+      ]
+     ]
+    ]
+   }
+  }
+ ],
+ "triage": [
+  {
+   "kind": "product issue",
+   "text": "work-panel-interview (before): The deciding text ends at character 1572, but the classifier only sends the first 1500, so the model never saw it."
+  },
+  {
+   "kind": "product issue",
+   "text": "work-assessment-day (before): The deciding text ends at character 2222, but the classifier only sends the first 1500, so the model never saw it."
+  },
+  {
+   "kind": "product issue",
+   "text": "work-final-onsite (before): The deciding text ends at character 3237, but the classifier only sends the first 1500, so the model never saw it."
+  },
+  {
+   "kind": "product issue",
+   "text": "work-confirmed-zoom (before): The deciding text ends at character 4228, but the classifier only sends the first 1500, so the model never saw it."
+  },
+  {
+   "kind": "unsorted",
+   "text": "work-invite-ats-relative (before): "
+  },
+  {
+   "kind": "unsorted",
+   "text": "work-invite-ats-slot (before): "
+  },
+  {
+   "kind": "unsorted",
+   "text": "work-perth-time (before): "
+  },
+  {
+   "kind": "unsorted",
+   "text": "per-delivery-slot (before): "
+  }
+ ],
+ "misses": {
+  "1500": [
+   {
+    "id": "work-panel-interview",
+    "fields": [
+     "event_found"
+    ],
+    "gold": {
+     "category": "Work",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "urgent": true,
+     "event": {
+      "date": "2026-10-12",
+      "time": "10:30"
+     }
+    },
+    "got": {
+     "category": "Work",
+     "flags": [
+      "SUPER IMPORTANT"
+     ],
+     "via": "llm",
+     "reason": "panel interview shortlisting for Test Lead role, but no date/time provided in email",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "event": null,
+     "noEvent": false,
+     "v": 1
+    },
+    "kind": "product issue",
+    "by": "code",
+    "reason": "The deciding text ends at character 1572, but the classifier only sends the first 1500, so the model never saw it."
+   },
+   {
+    "id": "work-assessment-day",
+    "fields": [
+     "event_found"
+    ],
+    "gold": {
+     "category": "Work",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "urgent": true,
+     "event": {
+      "date": "2026-10-15",
+      "time": "09:00"
+     }
+    },
+    "got": {
+     "category": "Work",
+     "flags": [
+      "SUPER IMPORTANT"
+     ],
+     "via": "llm",
+     "reason": "assessment day invitation for QA Engineer role, but no date/time provided in email",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "event": null,
+     "noEvent": false,
+     "v": 1
+    },
+    "kind": "product issue",
+    "by": "code",
+    "reason": "The deciding text ends at character 2222, but the classifier only sends the first 1500, so the model never saw it."
+   },
+   {
+    "id": "work-final-onsite",
+    "fields": [
+     "event_found"
+    ],
+    "gold": {
+     "category": "Work",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "urgent": true,
+     "event": {
+      "date": "2026-10-20",
+      "time": "13:00"
+     }
+    },
+    "got": {
+     "category": "Work",
+     "flags": [
+      "SUPER IMPORTANT"
+     ],
+     "via": "llm",
+     "reason": "final interview stage for Senior Test Automation Engineer role, but no date/time provided in email",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "event": null,
+     "noEvent": false,
+     "v": 1
+    },
+    "kind": "product issue",
+    "by": "code",
+    "reason": "The deciding text ends at character 3237, but the classifier only sends the first 1500, so the model never saw it."
+   },
+   {
+    "id": "work-confirmed-zoom",
+    "fields": [
+     "event_found"
+    ],
+    "gold": {
+     "category": "Work",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "urgent": null,
+     "event": {
+      "date": "2026-10-22",
+      "time": "15:30"
+     }
+    },
+    "got": {
+     "category": "Work",
+     "flags": [
+      "SUPER IMPORTANT"
+     ],
+     "via": "llm",
+     "reason": "interview confirmation for Platform QA Engineer role, but no date/time provided in email",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "event": null,
+     "noEvent": false,
+     "v": 1
+    },
+    "kind": "product issue",
+    "by": "code",
+    "reason": "The deciding text ends at character 4228, but the classifier only sends the first 1500, so the model never saw it."
+   },
+   {
+    "id": "work-invite-ats-relative",
+    "fields": [
+     "job_status",
+     "event_right"
+    ],
+    "gold": {
+     "category": "Work",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "urgent": true,
+     "event": {
+      "date": "2026-10-08",
+      "time": "10:00"
+     },
+     "event_optional": true
+    },
+    "got": {
+     "category": "Work",
+     "flags": [
+      "SUPER IMPORTANT"
+     ],
+     "via": "llm",
+     "reason": "first interview round scheduled for next Thursday",
+     "jobStatus": "screening",
+     "replyExpected": false,
+     "event": {
+      "title": "Interview - Northwind Analytics (Test Automation Engineer)",
+      "date": "2026-10-10",
+      "time": "10:00",
+      "durationMin": 60,
+      "kind": "interview",
+      "certainty": 85
+     },
+     "noEvent": false,
+     "v": 1
+    },
+    "kind": "unsorted",
+    "by": "",
+    "reason": ""
+   },
+   {
+    "id": "work-invite-ats-slot",
+    "fields": [
+     "job_status",
+     "urgent",
+     "reply"
+    ],
+    "gold": {
+     "category": "Work",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "urgent": true,
+     "event": null
+    },
+    "got": {
+     "category": "Work",
+     "flags": [
+      "IMPORTANT"
+     ],
+     "via": "llm",
+     "reason": "interview booking required within specified window",
+     "jobStatus": "screening",
+     "replyExpected": true,
+     "event": null,
+     "noEvent": false,
+     "v": 1
+    },
+    "kind": "unsorted",
+    "by": "",
+    "reason": ""
+   },
+   {
+    "id": "work-perth-time",
+    "fields": [
+     "event_found",
+     "event_right"
+    ],
+    "gold": {
+     "category": "Work",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "urgent": true,
+     "event": {
+      "date": "2026-10-08",
+      "time": "13:00"
+     }
+    },
+    "got": {
+     "category": "Work",
+     "flags": [
+      "SUPER IMPORTANT"
+     ],
+     "via": "llm",
+     "reason": "video interview confirmed for Thursday morning",
+     "jobStatus": "interview",
+     "replyExpected": false,
+     "event": {
+      "title": "Video interview - Spinifex Mining Systems",
+      "date": "2026-10-08",
+      "time": "10:00",
+      "durationMin": 60,
+      "kind": "interview",
+      "certainty": 100
+     },
+     "noEvent": false,
+     "v": 1
+    },
+    "kind": "unsorted",
+    "by": "",
+    "reason": ""
+   },
+   {
+    "id": "per-delivery-slot",
+    "fields": [
+     "event_found",
+     "event_right"
+    ],
+    "gold": {
+     "category": [
+      "Personal",
+      "Finance"
+     ],
+     "jobStatus": "none",
+     "replyExpected": false,
+     "urgent": false,
+     "event": {
+      "date": "2026-10-05",
+      "time": "08:00"
+     }
+    },
+    "got": {
+     "category": "Personal",
+     "flags": [
+      "IMPORTANT"
+     ],
+     "via": "llm",
+     "reason": "delivery requires someone to be home at specific time",
+     "jobStatus": "none",
+     "replyExpected": false,
+     "event": {
+      "title": "Parcel delivery from Coastline Books",
+      "date": "2026-10-05",
+      "time": null,
+      "durationMin": 240,
+      "kind": "delivery",
+      "certainty": 90
+     },
+     "noEvent": false,
+     "v": 1
+    },
+    "kind": "unsorted",
+    "by": "",
+    "reason": ""
+   }
+  ]
+ }
+}
