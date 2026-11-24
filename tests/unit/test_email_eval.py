@@ -314,29 +314,24 @@ class FakeSubprocess:
         return subprocess.CompletedProcess(cmd, 0, stdout=self.stdout, stderr="")
 
 
-def test_the_meter_asks_for_json_keeps_the_usage_and_hands_back_the_reply_text():
-    import json
-    reply = json.dumps({"result": '[{"i":0}]', "total_cost_usd": 0.002,
-                        "usage": {"input_tokens": 10, "cache_creation_input_tokens": 1000,
-                                  "cache_read_input_tokens": 20000, "output_tokens": 300}})
-    real = FakeSubprocess(reply)
+def test_the_meter_passes_each_call_through_untouched_and_counts_it_unmetered():
+    real = FakeSubprocess('{"type":"message_end"}')
     meter = et.Meter(real)
-    proc = meter.run(["claude", "-p", "prompt"], capture_output=True)
-    assert proc.stdout == '[{"i":0}]'
-    assert real.cmds == [["claude", "-p", "prompt", "--output-format", "json"]]
+    proc = meter.run(["omp", "-p", "--mode", "json"], capture_output=True)
+    assert proc.stdout == '{"type":"message_end"}' and real.cmds == [["omp", "-p", "--mode", "json"]]
     assert meter.TimeoutExpired is TimeoutError, "the rest of the module is the real one"
-    use = et.token_use(meter.take(), mails=12)
-    assert use == {"calls": 1, "unmetered": 0, "input_per_mail": round(21010 / 12, 1), "input_per_call": 21010,
-                   "cache_read_share": round(20000 / 21010, 3), "output_per_mail": 25.0, "usd_per_1000_mails": 0.167}
-    assert meter.take() == [], "take empties the meter for the next variant"
-
-
-def test_output_that_isnt_json_passes_through_and_is_counted_unmetered():
-    meter = et.Meter(FakeSubprocess("claude crashed"))
-    assert meter.run(["claude"]).stdout == "claude crashed"
     assert et.token_use(meter.take(), mails=12) == {"calls": 1, "unmetered": 1, "input_per_mail": None,
                                                     "input_per_call": None, "cache_read_share": None,
                                                     "output_per_mail": None, "usd_per_1000_mails": None}
+    assert meter.take() == [], "take empties the meter for the next variant"
+
+
+def test_token_use_counts_every_call_in_a_metered_batch():
+    batch = {"calls": 2, "metered": True, "fresh": 10, "cache_write": 1000, "cache_read": 20000, "output": 300,
+             "cost_usd": 0.002}
+    use = et.token_use([batch, {"calls": 1, "metered": False}], mails=12)
+    assert use == {"calls": 3, "unmetered": 1, "input_per_mail": round(21010 / 12, 1), "input_per_call": 10505,
+                   "cache_read_share": round(20000 / 21010, 3), "output_per_mail": 25.0, "usd_per_1000_mails": 0.167}
 
 
 # ---------- the two judges ----------
@@ -355,7 +350,7 @@ def test_the_python_judge_reads_the_dashboards_cut_before_replacing_it(tmp_path,
         classify = sys.modules["classify"]
         assert judge.verdicts([{}], 600) == {0: {"cut": 600, "model": "haiku"}}
         assert judge.production == 1500 and judge.instructions() == "sort these"
-        assert classify.subprocess is judge.meter, "its claude -p calls are metered"
+        assert classify.subprocess is judge.meter, "its Haiku calls are counted"
         judge.close()
         assert classify.BODY_CHARS == 1500 and classify.subprocess is subprocess, "the module is left as it was"
     finally:
@@ -374,10 +369,13 @@ class FakeBun:
         return subprocess.CompletedProcess(cmd, self.code, stdout=self.stdout, stderr=self.stderr)
 
 
+USAGE = 'USAGE {"calls":1,"input":10,"output":300,"cacheRead":20000,"cacheWrite":1000,"costUsd":0.002}'
+
+
 def test_the_typescript_judge_sends_the_batch_on_stdin_and_reads_verdicts_by_place():
     import json
     from pathlib import Path
-    bun = FakeBun('{"0": {"category": "Work"}, "2": {"category": "Finance"}}')
+    bun = FakeBun('{"0": {"category": "Work"}, "2": {"category": "Finance"}}', stderr=USAGE + "\n")
     judge = et.TypeScriptJudge(Path("comms"), "bun", run=bun)
     batch = [{"id": "a"}, {"id": "b"}, {"id": "c"}]
     assert judge.verdicts(batch, 1500) == {0: {"category": "Work"}, 2: {"category": "Finance"}}
@@ -385,8 +383,23 @@ def test_the_typescript_judge_sends_the_batch_on_stdin_and_reads_verdicts_by_pla
     assert cmd == ["bun", "judge.ts", "verdicts"] and kwargs["cwd"] == Path("comms")
     assert json.loads(kwargs["input"]) == {"messages": batch, "model": "haiku", "timeoutSeconds": 180,
                                            "bodyChars": 1500}
+
+
+def test_the_typescript_judge_meters_its_usage_line_and_passes_on_the_rest(capsys):
+    from pathlib import Path
+    bun = FakeBun("{}", stderr="mail 2: Haiku timed out\n" + USAGE + "\n")
+    judge = et.TypeScriptJudge(Path("comms"), "bun", run=bun)
+    judge.verdicts([{"id": "a"}, {"id": "b"}, {"id": "c"}], 1500)
     use = et.token_use(judge.take_calls(), mails=3)
-    assert (use["calls"], use["unmetered"], use["input_per_mail"]) == (1, 1, None), "judge.ts gives no token use"
+    assert (use["calls"], use["unmetered"], use["input_per_mail"], use["output_per_mail"]) == (1, 0, 7003.3, 100.0)
+    assert capsys.readouterr().err == "judge.ts: mail 2: Haiku timed out\n", "the usage line isn't echoed"
+
+
+def test_a_judge_ts_without_a_usage_line_stops_the_eval():
+    from pathlib import Path
+    judge = et.TypeScriptJudge(Path("comms"), "bun", run=FakeBun("{}"))
+    with pytest.raises(RuntimeError, match="no USAGE line"):
+        judge.verdicts([{"id": "a"}], 600)
 
 
 def test_a_judge_that_exits_badly_stops_the_eval():

@@ -320,12 +320,13 @@ def find_bun() -> str:
 
 
 class Meter:
-    """Stands in for the subprocess module inside classify, to keep each `claude -p` call's token use.
+    """Stands in for the subprocess module inside classify, to count its Haiku calls.
 
-    classify reads the model's reply as plain text, which carries no usage. While metering, run() adds
-    --output-format json to the command, keeps the usage from the JSON, and hands classify the reply's text
-    as stdout, so classify parses exactly what it would have. The prompt and the model are untouched. Output
-    that isn't JSON (claude crashed) is passed on as it came and counted as an unmetered call."""
+    classify asks Haiku through `omp -p` since Comms main 3b53f17 (2026-11-18), and its usage isn't read here
+    yet: Comms asked Quality Lab that day to wait for its parked branch fix/haiku-gateway, which replaces the
+    omp -p call with one request to `omp auth-gateway stdio` whose reply carries body.usage, and to move the
+    meter onto that reply when Comms says it has landed. Until then run() passes each call through untouched
+    and counts it unmetered, so the record says the Python judge's token use is missing rather than zero."""
 
     def __init__(self, real=subprocess) -> None:
         self.real = real
@@ -336,23 +337,9 @@ class Meter:
         return getattr(self.real, name)
 
     def run(self, cmd, *args, **kwargs):
-        proc = self.real.run([*cmd, "--output-format", "json"], *args, **kwargs)
-        try:
-            data = json.loads(proc.stdout or "")
-        except json.JSONDecodeError:
-            data = None
-        if not isinstance(data, dict):
-            with self.lock:
-                self.calls.append({"metered": False})
-            return proc
-        u = data.get("usage") or {}
+        proc = self.real.run(cmd, *args, **kwargs)
         with self.lock:
-            self.calls.append({"metered": True, "fresh": int(u.get("input_tokens") or 0),
-                               "cache_write": int(u.get("cache_creation_input_tokens") or 0),
-                               "cache_read": int(u.get("cache_read_input_tokens") or 0),
-                               "output": int(u.get("output_tokens") or 0),
-                               "cost_usd": float(data.get("total_cost_usd") or 0.0)})
-        proc.stdout = data.get("result") or ""
+            self.calls.append({"calls": 1, "metered": False})
         return proc
 
     def take(self) -> list[dict]:
@@ -363,16 +350,16 @@ class Meter:
 
 def token_use(calls: list[dict], mails: int) -> dict:
     """Per mail classified: input tokens (fresh, cache writes and cache reads together: everything the model
-    read), output tokens, and the list-price cost `claude -p` reports for them."""
+    read), output tokens, and the list-price cost the judge reports for them. Each entry in `calls` is one
+    or more model calls ("calls") with their usage together, or unmetered ones."""
     metered = [c for c in calls if c["metered"]]
+    count = lambda entries: sum(c["calls"] for c in entries)
+    read = sum(c["fresh"] + c["cache_write"] + c["cache_read"] for c in metered)
     per = lambda total: round(total / mails, 1) if mails and metered else None
-    return {"calls": len(calls), "unmetered": len(calls) - len(metered),
-            "input_per_mail": per(sum(c["fresh"] + c["cache_write"] + c["cache_read"] for c in metered)),
-            "input_per_call": round(sum(c["fresh"] + c["cache_write"] + c["cache_read"] for c in metered)
-                                    / len(metered)) if metered else None,
-            "cache_read_share": round(sum(c["cache_read"] for c in metered)
-                                      / max(1, sum(c["fresh"] + c["cache_write"] + c["cache_read"] for c in metered)), 3)
-            if metered else None,
+    return {"calls": count(calls), "unmetered": count(calls) - count(metered),
+            "input_per_mail": per(read),
+            "input_per_call": round(read / count(metered)) if metered and count(metered) else None,
+            "cache_read_share": round(sum(c["cache_read"] for c in metered) / max(1, read), 3) if metered else None,
             "output_per_mail": per(sum(c["output"] for c in metered)),
             "usd_per_1000_mails": round(sum(c["cost_usd"] for c in metered) / mails * 1000, 3) if mails and metered else None}
 
@@ -408,8 +395,9 @@ class PythonJudge:
 class TypeScriptJudge:
     """`judge.ts` in the Comms folder, the port of classify.py's mail half: one `bun judge.ts verdicts` per
     batch, the batch in on stdin and the verdicts back on stdout, keyed by each mail's place in the batch (a
-    mail Haiku didn't answer for has no key). It keeps `claude -p`'s usage to itself, so its calls are counted
-    unmetered."""
+    mail Haiku didn't answer for has no key). Its last stderr line is `USAGE {json}`, what the batch used
+    (calls, input, output, cacheRead, cacheWrite, costUsd at list price; input leaves the cache out), which
+    is kept as the batch's token use."""
     name, label = "typescript", "TypeScript"
     through = "the dashboard's judge.ts, the TypeScript port of classify.llm_verdicts"
     production: int | None = None  # production runs the Python judge, so no cut here is "what it sends today"
@@ -419,26 +407,35 @@ class TypeScriptJudge:
         self.calls: list[dict] = []
         self.lock = threading.Lock()
 
-    def ask(self, mode: str, batch: list[dict], body_chars: int) -> str:
+    def ask(self, mode: str, batch: list[dict], body_chars: int) -> tuple[str, str]:
+        """judge.ts's stdout, and its stderr less a USAGE line, which comes back on its own ("" without one)."""
         proc = self.run([self.bun, "judge.ts", mode], cwd=self.folder, capture_output=True, text=True,
                         encoding="utf-8", timeout=TIMEOUT + 60,
                         input=json.dumps({"messages": batch, "model": MODEL, "timeoutSeconds": TIMEOUT,
                                           "bodyChars": body_chars}))
         if proc.returncode != 0:
             raise RuntimeError(f"bun judge.ts {mode} failed (exit {proc.returncode}): {proc.stderr.strip()[:500]}")
-        if proc.stderr.strip():  # a call that failed inside it is {} on stdout and the reason here
-            print(f"judge.ts: {proc.stderr.strip()}", file=sys.stderr, flush=True)
-        return proc.stdout
+        lines = proc.stderr.strip().splitlines()
+        usage = lines.pop()[len("USAGE "):] if lines and lines[-1].startswith("USAGE ") else ""
+        if lines:  # a call that failed inside it is {} on stdout and the reason here
+            print("judge.ts: " + "\n".join(lines), file=sys.stderr, flush=True)
+        return proc.stdout, usage
 
     def verdicts(self, batch: list[dict], body_chars: int) -> dict:
-        out = json.loads(self.ask("verdicts", batch, body_chars))
+        out, usage = self.ask("verdicts", batch, body_chars)
+        if not usage:
+            raise RuntimeError("bun judge.ts verdicts gave no USAGE line on stderr: a judge.ts older than "
+                               "Comms main 3b53f17 can't be metered")
+        u = json.loads(usage)
         with self.lock:
-            self.calls.append({"metered": False})
-        return {int(i): v for i, v in out.items()}
+            self.calls.append({"calls": int(u["calls"]), "metered": True, "fresh": int(u["input"]),
+                               "cache_write": int(u["cacheWrite"]), "cache_read": int(u["cacheRead"]),
+                               "output": int(u["output"]), "cost_usd": float(u["costUsd"])})
+        return {int(i): v for i, v in json.loads(out).items()}
 
     def instructions(self) -> str:
         """Its prompt for no mail at all: the instructions, up to where the emails would start."""
-        return self.ask("prompt", [], WHOLE).strip()
+        return self.ask("prompt", [], WHOLE)[0].strip()
 
     def take_calls(self) -> list[dict]:
         with self.lock:
