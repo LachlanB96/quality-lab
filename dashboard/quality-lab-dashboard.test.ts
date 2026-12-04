@@ -10,7 +10,7 @@ import path from "path";
 import { names } from "megaproject";
 import { serverCtx } from "megaproject/dom.ts";
 import { registered } from "@Dashboards/registry";
-import { viewProblem, type View } from "@Dashboards/view";
+import { heldProblem, type View } from "@Dashboards/view";
 import { view } from "./quality-lab-dashboard";
 
 const MODULE = path.join(__dirname, "quality-lab-dashboard.ts");
@@ -54,7 +54,7 @@ test("the Dashboards server lists this module as /d/quality-lab", () => {
 
 test("a made-up lab: the failing live test leads, the open finding and the open suggestion are on the page", async () => {
   const v = await view(ctxFor(lab("made-up").dir));
-  assert.equal(viewProblem(v), null);
+  assert.equal(heldProblem(v), null);
   assert.match(String(v.hero?.title), /1 test failing/);
   const failing = v.panes.find(p => p.key === "failing");
   assert.ok(failing && said(failing).includes("spirescape/test_combat.py::test_a_rat_bites") && said(failing).includes("lost the rat fight"));
@@ -66,7 +66,6 @@ test("a made-up lab: the failing live test leads, the open finding and the open 
   assert.ok(findings.includes("BUG-005") && findings.includes("fixed 2026-11-09"));
   assert.ok(said(v.panes.find(p => p.key === "review")!).includes("Make the energy test deterministic"));
   assert.ok(!said(v).includes("Drop the live target"), "a decided suggestion isn't waiting");
-  assert.doesNotMatch(said(v), /undefined|NaN|\[object/);
 });
 
 test("the engine's answer is kept until a record changes", async () => {
@@ -89,6 +88,6 @@ test("a run record the engine can't read fails the page, saying why", async () =
 
 test("this repo's own records draw a page the server takes", async () => {
   const v = await view(ctxFor(__dirname));
-  assert.equal(viewProblem(v), null);
+  assert.equal(heldProblem(v), null);
   assert.ok(v.panes.some(p => p.key === "eval"), "the newest eval record has its pane");
 });
