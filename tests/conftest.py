@@ -2,7 +2,7 @@
 
 `--target local` (the default) builds the server from SPIRESCAPE_REPO once, then starts one server per
 xdist worker with a 20 ms tick and seed 7. `--target live` points at the public demo instead and skips
-anything marked local_only.
+anything marked local_only; it's refused while the demo is offline (server.py's LIVE_PAUSED).
 """
 from __future__ import annotations
 
@@ -39,8 +39,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
                      help="local: a server built from SPIRESCAPE_REPO; live: the public demo")
 
 
+@pytest.hookimpl(tryfirst=True)  # a refused live run stops here, before the recorder has set anything up
 def pytest_configure(config: pytest.Config) -> None:
     live = config.getoption("--target") == "live"
+    if live and srv.LIVE_PAUSED:
+        raise pytest.UsageError(f"there's no live demo to play: it's been offline since {srv.LIVE_PAUSED} "
+                                "(LIVE_PAUSED in qualitylab/spirescape/server.py)")
     settings.load_profile("live" if live else "default")
     # what the run record stores about the target (the controller never starts a server itself)
     config._ql_target = SimpleNamespace(name="live" if live else "local",
