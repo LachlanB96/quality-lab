@@ -2,6 +2,8 @@
 
 Where each pytest technique lives, and why it's there. File and function names rather than line numbers, so this stays true as the code moves.
 
+The live demo has been offline since 14 December 2026. What's said of live runs here is how the suite played it until then; the code for them is still in place.
+
 ## Fixtures
 
 **A factory fixture with checks on the way out.** `connect` in `tests/conftest.py` returns a function, not a client, so one test can open as many players as it needs (`a, b = connect(), connect()`). Its teardown closes every client, then makes two assertions about what happened during the test: every frame the server sent decoded under the strict decoder, and the local server logged no exception. So every test that plays the game is also a protocol-contract check and a server-health check, and a failure points at the test that caused it, not at whichever test ran next.

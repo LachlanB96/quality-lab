@@ -35,23 +35,32 @@ def fetch(repo: str, *, limit: int = 40, since: str = "", workflow: str = "Tests
                 yield dest
 
 
-def is_live_record(path: Path) -> bool:
+def live_record(path: Path) -> dict | None:
+    """The live run record in this file, or None when that's not what it holds."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return False
-    return isinstance(data, dict) and data.get("schema") == 1 and data.get("target") == "live" and "tests" in data
+        return None
+    good = isinstance(data, dict) and data.get("schema") == 1 and data.get("target") == "live" and "tests" in data
+    return data if good else None
 
 
-def merge(runs_dir: Path, folders: Iterable[Path]) -> list[str]:
-    """Copy every live run record under <folder>/history/runs that runs_dir lacks. The names added, sorted."""
+def merge(runs_dir: Path, folders: Iterable[Path]) -> tuple[list[str], list[str]]:
+    """Copy every live run record under <folder>/history/runs that runs_dir lacks. The names added, and the names
+    left out because that run never heard from the demo: with nothing there to play every test errors, and that
+    says nothing about the game or its tests (each night from 2026-12-15, after the demo went offline)."""
     added: list[str] = []
+    unheard: list[str] = []
     runs_dir.mkdir(parents=True, exist_ok=True)
     for folder in folders:
         for f in sorted(folder.glob("history/runs/*-live.json")):
             target = runs_dir / f.name
-            if target.exists() or not is_live_record(f):
+            record = None if target.exists() else live_record(f)
+            if record is None:
+                continue
+            if not record["protocol"]["received"]:
+                unheard.append(f.name)
                 continue
             shutil.copyfile(f, target)
             added.append(f.name)
-    return sorted(added)
+    return sorted(added), sorted(unheard)

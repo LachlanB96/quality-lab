@@ -2,7 +2,7 @@
 
 Local runs build the server from a SpireScape checkout (SPIRESCAPE_REPO) and start one process per
 pytest worker with a short tick and a fixed seed, so walking takes milliseconds and fights replay
-the same way. Live runs talk to spirescape.lachlanb.com at its real 600 ms tick.
+the same way. Live runs talk to spirescape.lachlanb.com at its real 600 ms tick, while there's a demo there.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 LIVE_HOST = "spirescape.lachlanb.com"
+LIVE_PAUSED = "2026-12-14"  # since when the demo has been offline, its box deleted; "" while it's up (CLAUDE.md, Targets)
 
 
 @dataclass(frozen=True)
