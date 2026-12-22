@@ -42,7 +42,7 @@ interface Evals {
     bands: { band: string; entries: number; certainty: number; right: number }[] } | null;
 }
 interface Data {
-  generated: string; repo: string; demo: string;
+  generated: string; repo: string; demo: string; demo_paused: string;   // the day the demo went offline, "" while it's up
   targets: Partial<Record<TargetKey, Target>>;
   runs: Summary[];
   metrics: Record<string, { target: TargetKey; started: string; value: number }[]>;
@@ -160,7 +160,11 @@ function testTip(t: Test): Node[] {
 
 // ---------- links ----------
 for (const id of ["repo-link", "repo-link-2", "repo-link-3"]) $<HTMLAnchorElement>(id).href = D.repo;
-$<HTMLAnchorElement>("demo-link").href = D.demo;
+if (D.demo_paused) {
+  $("demo-link").remove();
+  $("demo-paused-since").textContent = new Date(D.demo_paused).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  $("demo-paused").hidden = false;
+} else $<HTMLAnchorElement>("demo-link").href = D.demo;
 $("generated").textContent = "Data generated " + when(D.generated);
 
 // ---------- theme toggle ----------

@@ -17,6 +17,8 @@ export interface Finding { id: string; title: string; severity: string; area: st
 export interface Flaky { id: string; target: string; runs: number; fails: number; flips: number; sequence: string }
 export interface Status {
   generated: string;
+  /** The day the live demo went offline, "" while it's up */
+  demo_paused: string;
   latest: { local?: Latest; live?: Latest };
   runs: RunSummary[];
   run_count: number;
@@ -35,13 +37,15 @@ const labOf = (ctx: ViewCtx): string => path.resolve(ctx.dir, "..");
 /** The Python that runs the engine: this repo's own environment (uv sync makes it) */
 const CODE = path.resolve(__dirname, "..");
 const PYTHON = process.platform === "win32" ? path.join(CODE, ".venv", "Scripts", "python.exe") : path.join(CODE, ".venv", "bin", "python");
+/** Where the engine reads whether there's a live demo (LIVE_PAUSED): code, so the engine's own, whichever lab it reads */
+const TARGETS = path.join(CODE, "qualitylab", "spirescape", "server.py");
 
-/** What a change to redraws an open page: the records and the owner's decisions */
-export const watch = ["../history", "../findings.json", "../suggestions.json", "../review.json"];
+/** What a change to redraws an open page: the records, the owner's decisions and the demo going or coming back */
+export const watch = ["../history", "../findings.json", "../suggestions.json", "../review.json", "../qualitylab/spirescape/server.py"];
 
 /** The files the engine reads, each with when it last changed and its size: its answer holds while this does */
 function signature(lab: string): string {
-  const files = ["findings.json", "suggestions.json", "review.json", "evals/email_triage/cases.json"].map(f => path.join(lab, f));
+  const files = [TARGETS, ...["findings.json", "suggestions.json", "review.json", "evals/email_triage/cases.json"].map(f => path.join(lab, f))];
   for (const d of ["history/runs", "history/analysis", "history/evals"]) {
     const dir = path.join(lab, d);
     if (fs.existsSync(dir)) files.push(...fs.readdirSync(dir).filter(f => f.endsWith(".json")).map(f => path.join(dir, f)));
@@ -92,6 +96,12 @@ function targetStat(name: string, r: Latest | undefined, now: number): Stat {
     tip: `${r.known} known bugs pinned, ${r.skipped} skipped, ${r.wall}s on ${r.workers || 1} workers` };
 }
 
+/** The live demo's stat: its last run, and while the demo is offline since when, as no newer run is coming */
+function liveStat(s: Status, now: number): Stat {
+  const stat = targetStat("Live demo", s.latest.live, now);
+  return s.demo_paused ? { ...stat, sub: `offline since ${s.demo_paused}`, tone: "muted" } : stat;
+}
+
 export function draw(s: Status, now: number): View {
   const { local, live } = s.latest;
   const failing = [...(local?.failing ?? []).map(f => ({ ...f, target: "local" })), ...(live?.failing ?? []).map(f => ({ ...f, target: "live" }))];
@@ -138,7 +148,7 @@ export function draw(s: Status, now: number): View {
   panes.push({ key: "commands", title: "Commands", blocks: [{ kind: "commands", items: [
     { command: "uv run pytest tests -n 4", note: "the check: the local target, from SPIRESCAPE_REPO" },
     { command: "uv run ql run --target local", note: "a recorded run into history/runs" },
-    { command: "uv run ql pull", note: "CI's nightly live runs into history/runs" },
+    ...(s.demo_paused ? [] : [{ command: "uv run ql pull", note: "CI's nightly live runs into history/runs" }]),
     { command: "uv run ql analyse", note: "the AI review (omp; QL_OMP)" },
     { command: "uv run ql build", note: "the report page, into build/" },
   ] }] });
@@ -151,7 +161,7 @@ export function draw(s: Status, now: number): View {
     },
     stats: [
       targetStat("Local", local, now),
-      targetStat("Live demo", live, now),
+      liveStat(s, now),
       { value: String(open.length), label: "Open findings", tone: open.some(f => f.severity === "high") ? "bad" : open.length ? "warn" : "good", tip: open.map(f => f.id).join(", ") },
       { value: String(s.flaky.length), label: "Flaky tests", tone: s.flaky.length ? "warn" : "good" },
       { value: String(s.suggestions.open.length), label: "Suggestions open" },

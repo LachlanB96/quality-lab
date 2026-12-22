@@ -1,9 +1,10 @@
 """The lab's state for its dashboard (`ql status --json`): the same numbers the report page shows, shaped from
 report.build.collect, so the dashboard counts nothing a second time.
 
-What it holds: the latest recorded run of each target with the tests that failed in it, the last runs in short,
-the findings with their status, flaky tests, the AI review's headline and the suggestions still open, the newest
-eval record's scores, and how many tests the owner has reviewed.
+What it holds: since when the live demo has been offline ("" while it's up), the latest recorded run of each target
+with the tests that failed in it, the last runs in short, the findings with their status, flaky tests, the AI
+review's headline and the suggestions still open, the newest eval record's scores, and how many tests the owner has
+reviewed.
 """
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ def status(root: Path = build.ROOT) -> dict:
     record = data["evals"]
     return {
         "generated": data["generated"],
+        "demo_paused": data["demo_paused"],
         "latest": {t: latest_target(shaped) for t, shaped in data["targets"].items()},
         "runs": list(reversed(data["runs"][-RECENT_RUNS:])),
         "run_count": len(data["runs"]),

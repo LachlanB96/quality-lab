@@ -2,16 +2,16 @@
 
 A pytest suite that plays my game, SpireScape, over the network, plus evals for an AI email classifier, and the page that reports on both.
 
-**The report:** [spirescape.lachlanb.com/pytest-suite](https://spirescape.lachlanb.com/pytest-suite/) · **The game:** [spirescape.lachlanb.com](https://spirescape.lachlanb.com/)
+The game's public demo has been offline since 14 December 2026, and the report page that sat beside it went with it. The suite still runs against a local server, and `uv run ql build` makes the page from the records in `history/`.
 
 ## What's here
 
 SpireScape is a multiplayer card battler I'm building: a C# server that owns every rule, and a Unity WebGL client that only sends intents and draws what comes back. This suite never imports the server. It speaks the same binary protocol the browser does, from Python, so it tests what a player can actually reach.
 
-It runs against two targets:
+It's built for two targets:
 
-- **local**: a server built from the private SpireScape repo, one per pytest-xdist worker, on a 20 ms tick with a fixed seed. Everything runs here, including hostile input that wouldn't be fair on a public server.
-- **live**: the public demo at its real 600 ms tick, shared with whoever else is playing. Fights share one worker because the map has two rats, and the helpers retry when someone else gets to a rock first. A connect the demo never answers (BUG-008) is tried once more, and counted.
+- **local**: a server built from the private SpireScape repo, one per pytest-xdist worker, on a 20 ms tick with a fixed seed. Everything but the browser tests runs here, including hostile input that wouldn't be fair on a public server.
+- **live**, until the demo went offline: the public demo at its real 600 ms tick, shared with whoever else was playing. CI played it on every push and every night. Fights share one worker because the map has two rats, and the helpers retry when someone else gets to a rock first. A connect the demo never answers (BUG-008) is tried once more, and counted.
 
 Each test carries a layer and an area:
 
@@ -25,11 +25,11 @@ Each test carries a layer and an area:
 | robustness | Malformed frames, oversized frames, floods, lies about lengths |
 | data | Invariants over the content catalog every client receives |
 | perf | Tick cadence, round trips and login time, recorded as metrics |
-| ui | The WebGL client in a real browser (Playwright) |
+| ui | The WebGL client in a real browser (Playwright), on the live demo only |
 
 ## Bugs it found
 
-Nine, all real, one of them fixed since (BUG-006, the server's half of the close handshake, fixed on 2026-11-09 along with its newly found twin). Six are pinned by `xfail(strict=True)` tests carrying the bug's id: a fix makes the test pass, which fails the run until the marker comes off, so nothing gets fixed or broken quietly. Two are intermittent (some WebSocket upgrades to the demo are never answered; a goodbye is rarely closed properly), so a test measures each of them every run and the page says whether the latest run saw it. The write-ups are in [`findings.json`](findings.json). The worst: losing a starter tool can leave the tutorial impossible to finish.
+Nine, all real, one of them fixed since (BUG-006, the server's half of the close handshake, fixed on 2026-11-09 along with its newly found twin). Six are pinned by `xfail(strict=True)` tests carrying the bug's id: a fix makes the test pass, which fails the run until the marker comes off, so nothing gets fixed or broken quietly. Two showed up only on the demo, and only some of the time (WebSocket upgrades it never answered, goodbyes it rarely closed properly), so a test measures each of them every run and the page says whether the latest live run saw it. The write-ups are in [`findings.json`](findings.json). The worst: losing a starter tool can leave the tutorial impossible to finish.
 
 ## The AI parts
 
@@ -43,13 +43,11 @@ I built this with Claude Code: it drafted the tests and the tooling. Right now i
 
 ```sh
 uv sync
-npm ci                                                              # esbuild and TypeScript 7, for the report page's script
-uv run pytest tests/unit                                            # no server needed
-uv run pytest tests/spirescape --target live -n 4 --dist loadgroup  # the public demo
-SPIRESCAPE_REPO=<checkout> uv run pytest tests -n 4                 # local: needs the private server source
+npm ci                                               # esbuild and TypeScript 7, for the report page's script
+uv run pytest tests/unit                             # no server needed
+SPIRESCAPE_REPO=<checkout> uv run pytest tests -n 4  # local: needs the private server source
 
-uv run ql run --target live      # a recorded run, into history/runs/
-uv run ql pull                   # CI's live run records (its live-run artifacts), into history/runs/
+uv run ql run                    # a recorded local run, into history/runs/
 uv run ql analyse                # the AI review (needs Oh My Pi's omp, signed in; QL_OMP names it when the omp on PATH is a shell script)
 uv run ql eval email             # the evals (needs the private classifier: EMAIL_DASHBOARD_DIR; --judge typescript needs Bun too)
 uv run ql build                  # the report page, into build/

@@ -39,8 +39,8 @@ The test code is drafted with Claude. Since October 2026 the suite runs with no 
 
 ## Targets
 
-- `--target local` (default): builds the server from a SpireScape checkout named by `SPIRESCAPE_REPO`, one server per xdist worker, 20 ms tick, seed 7. Runs everything.
-- `--target live`: the public demo at its real 600 ms tick. Skips `local_only` tests (hostile input, seeded or time-skipping checks). Use `--dist loadgroup`: combat tests share an `xdist_group` because the map has two rats.
+- `--target local` (default): builds the server from a SpireScape checkout named by `SPIRESCAPE_REPO`, one server per xdist worker, 20 ms tick, seed 7. Runs everything but the browser tests (`ui`), which need the demo's web build.
+- `--target live`: the public demo at its real 600 ms tick, by its name and never by an IP. **There's none now:** it's been paused since 2026-12-14, its box deleted and its address released, so the old IP may be anyone's (Website's InMail of that day). `LIVE_PAUSED` in `qualitylab/spirescape/server.py` holds the date, and while it does pytest refuses the target, `ql nightly` leaves it out, the page and the dashboard say since when, and CI has no live job. The code for the live target stays, as it's a pause. When Website says the demo is back, empty `LIVE_PAUSED` and put CI's live job and nightly schedule back from before the pause (`git show 4bf2da3:.github/workflows/tests.yml`). A live run skips `local_only` tests (hostile input, seeded or time-skipping checks) and takes `--dist loadgroup`: combat tests share an `xdist_group` because the map has two rats.
 
 Known bugs are `xfail(strict=True)` with a `BUG-nnn` id in the reason, so a fix shows up as an XPASS failure and the marker has to be removed on purpose. BUG-008 is the exception: intermittent (some upgrades to the live demo are never answered), so `test_every_upgrade_is_answered` measures it and xfails imperatively on live when it's seen, `connect` tries a stalled connect once more on live and records it (a metric and a warning), and the page shows the finding as seen or unseen from its `metrics` list. BUG-009 (a goodbye rarely closed properly on the demo) is measured the same way by `test_a_client_that_says_goodbye_is_let_go_properly`. A measured finding is closed by hand: a `fixed` date in `findings.json` once the live runs stop seeing it, and a pinned one gets the same date when its marker comes off after the XPASS (BUG-006, 2026-11-09).
 
@@ -50,17 +50,16 @@ Known bugs are `xfail(strict=True)` with a `BUG-nnn` id in the reason, so a fix 
 uv sync
 npm ci                                                              # esbuild and TypeScript 7, for the report page's script
 $env:SPIRESCAPE_REPO = "<path to a SpireScape checkout>"
-uv run pytest tests -n 4                                            # local, everything
-uv run pytest tests/spirescape --target live -n 4 --dist loadgroup  # the public demo
+uv run pytest tests -n 4                                            # local, everything but the browser tests
 uv run pytest tests/unit                                            # no server
 
-uv run ql run --target local|live     # a recorded run into history/runs/
+uv run ql run                         # a recorded local run into history/runs/ (--target live while there's a demo)
 uv run ql analyse                     # AI review + suggestions; needs omp (QL_OMP, below)
 uv run ql eval email                  # needs EMAIL_DASHBOARD_DIR; --chars 600 1000 ... full, --repeats N
 uv run ql eval email --judge typescript    # Comms' judge.ts instead of classify.py; needs Bun (QL_BUN names its executable when the bun on PATH is a shell script)
 uv run ql eval email --experiment <name>   # a branch of classify.py (EMAIL_DASHBOARD_DIR at its worktree), kept off the page
 uv run ql agree <record> <record>     # two eval records side by side: do their judges score the same? Asks Claude nothing
-uv run ql pull                        # CI's live run records (its live-run artifacts) into history/runs; gh, logged in
+uv run ql pull                        # CI's live run records from before the pause (its live-run artifacts) into history/runs; gh, logged in
 uv run ql build                       # build/index.html
 uv run ql review <id-substring> --status reviewed|rewritten
 uv run ql suggestion S-001 --status accepted|rejected|done --note "..."
@@ -68,7 +67,7 @@ uv run ql suggestion S-001 --status accepted|rejected|done --note "..."
 
 `ql analyse` and the eval's Sonnet judge run headless Oh My Pi (`omp -p`), never `claude -p`: nothing on the owner's PC starts Claude Code since 2026-11-17 (the owner's word that day, passed on by ToolBelt's InMail). There the `omp` on PATH is a shell script a Python process can't start, so set `QL_OMP` to omp's line from the index's names.json first, in bash `export QL_OMP=$(jq -c .commands.omp "$(paths at @Blueprint:names-json)")`: omp started by its name, never by a path to its own files. `ql eval` needs it too, in a shell or under `warden-run`, and `--judge typescript` also needs `QL_BUN` (`jq -r '.commands.bun[0]'` of the same file): without them it stops before its first Haiku call. The classifier's own Haiku calls are Comms' (both judges ask through omp's auth gateway); the eval only meters them.
 
-CI (`.github/workflows/`): the leak check, unit tests on every push, and the live suite on every push and nightly. CI can't run the local target (the server source is private), and it can't commit, so its run records come back with `ql pull` (each run's `live-run` artifact) and get committed like any record.
+CI (`.github/workflows/`): the leak check and the unit tests on every push. It can't run the local target (the server source is private). While the demo was up it played the live suite too, on every push and nightly. It can't commit, so each of those runs left its record in a `live-run` artifact, which GitHub keeps 90 days: `ql pull` brings them back, less any run that never heard from the demo, and they get committed like any record.
 
 **Check: `uv run pytest tests -n 4`** (local target). Nothing merges into `main` until it passes.
 

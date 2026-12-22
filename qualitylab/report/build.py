@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .. import history as h
 from ..spirescape import messages as m
+from ..spirescape import server as srv
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -151,6 +152,7 @@ def collect(root: Path = ROOT) -> dict:
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "repo": REPO_URL,
         "demo": DEMO_URL,
+        "demo_paused": srv.LIVE_PAUSED,
         "targets": targets,
         "runs": [h.summarize(r) for r in runs],
         "metrics": h.metric_series(runs),

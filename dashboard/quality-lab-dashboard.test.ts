@@ -11,7 +11,7 @@ import { names } from "megaproject";
 import { serverCtx } from "megaproject/dom.ts";
 import { registered } from "@Dashboards/registry";
 import { heldProblem, type View } from "@Dashboards/view";
-import { view } from "./quality-lab-dashboard";
+import { draw, readStatus, view } from "./quality-lab-dashboard";
 
 const MODULE = path.join(__dirname, "quality-lab-dashboard.ts");
 const REPO = path.resolve(__dirname, "..");
@@ -60,12 +60,22 @@ test("a made-up lab: the failing live test leads, the open finding and the open 
   assert.ok(failing && said(failing).includes("spirescape/test_combat.py::test_a_rat_bites") && said(failing).includes("lost the rat fight"));
   assert.ok(!said(failing).includes("more"), "a failure's first line only");
   const stats = Object.fromEntries((v.stats ?? []).map(s => [s.label, s]));
-  assert.deepEqual([stats["Local"].value, stats["Local"].tone, stats["Live demo"].value, stats["Live demo"].tone], ["1/1", "good", "0/1", "bad"]);
+  assert.deepEqual([stats["Local"].value, stats["Local"].tone, stats["Live demo"].value], ["1/1", "good", "0/1"]);
   assert.deepEqual([stats["Open findings"].value, stats["Suggestions open"].value], ["1", "1"]);
   const findings = said(v.panes.find(p => p.key === "findings")!);
   assert.ok(findings.includes("BUG-005") && findings.includes("fixed 2026-11-09"));
   assert.ok(said(v.panes.find(p => p.key === "review")!).includes("Make the energy test deterministic"));
   assert.ok(!said(v).includes("Drop the live target"), "a decided suggestion isn't waiting");
+});
+
+test("the live stat is its last run's while the demo is up, and says since when it's been offline", async () => {
+  const s = await readStatus(lab("paused").root);
+  assert.equal(typeof s.demo_paused, "string", "the engine says whether there's a demo");
+  const up = draw({ ...s, demo_paused: "" }, Date.now()), offline = draw({ ...s, demo_paused: "2026-12-14" }, Date.now());
+  assert.equal(heldProblem(offline), null);
+  const live = (v: View) => v.stats!.find(x => x.label === "Live demo")!;
+  assert.deepEqual([live(up).tone, live(offline).tone, live(offline).sub], ["bad", "muted", "offline since 2026-12-14"]);
+  assert.ok(said(up).includes("ql pull") && !said(offline).includes("ql pull"), "with no demo CI has no live runs to pull");
 });
 
 test("the engine's answer is kept until a record changes", async () => {
