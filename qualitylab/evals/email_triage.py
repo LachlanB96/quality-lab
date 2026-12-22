@@ -46,13 +46,15 @@ from datetime import datetime, timezone
 from itertools import combinations
 from pathlib import Path
 
+from ..omp import OmpError, ask, find_omp
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 CASES = ROOT / "evals" / "email_triage" / "cases.json"
 EVALS = ROOT / "history" / "evals"
 EXPERIMENTS = EVALS / "experiments"  # build.py reads only the newest record directly in EVALS
 JUDGES = ("python", "typescript")
 PRODUCTION_JUDGE = "python"  # what Comms' main runs; judge.ts takes over once the two are shown to agree
-MODEL, BATCH, TIMEOUT = "haiku", 12, 180  # Comms' config.json: classify.model, classify.batchSize; seconds a batch may take
+MODEL, BATCH, TIMEOUT = "haiku", 12, 180  # Comms' config.json: classify.model, classify.batchSize, classify.timeoutSeconds
 WHOLE = 2**53 - 1  # the cut for a whole body: past the end of any, and the largest whole number JSON gives judge.ts exactly
 MIN_REPEATS = 4  # to compare two records: with 3 a side even the widest gap comes up by chance 1 time in 10
 RARE = 0.05  # a gap chance makes less often than this is the judges', not the noise's
@@ -319,14 +321,31 @@ def find_bun() -> str:
     return found
 
 
-class Meter:
-    """Stands in for the subprocess module inside classify, to count its Haiku calls.
+UNMETERED = {"calls": 1, "metered": False}
 
-    classify asks Haiku through `omp -p` since Comms main 3b53f17 (2026-11-18), and its usage isn't read here
-    yet: Comms asked Quality Lab that day to wait for its parked branch fix/haiku-gateway, which replaces the
-    omp -p call with one request to `omp auth-gateway stdio` whose reply carries body.usage, and to move the
-    meter onto that reply when Comms says it has landed. Until then run() passes each call through untouched
-    and counts it unmetered, so the record says the Python judge's token use is missing rather than zero."""
+
+def gateway_use(stdout: str) -> dict:
+    """What one Haiku call used, from what `omp auth-gateway stdio` printed for it: a line saying it's ready,
+    then the answer, {"id", "status", "body"}. Its body.usage counts every token the model read, the cached
+    ones included, and every token it wrote, its thinking included; there's no cost in it. A call with no
+    answer, or one that isn't a 200, has no usage and is unmetered. A 200 without usage stops the eval."""
+    try:
+        answer = json.loads(stdout.splitlines()[-1])
+    except (IndexError, json.JSONDecodeError):  # the call failed before the gateway answered: classify says why
+        return UNMETERED
+    if answer.get("status") != 200:
+        return UNMETERED
+    u = answer["body"]["usage"]
+    return {"calls": 1, "metered": True, "input": u["prompt_tokens"],
+            "cache_read": u["prompt_tokens_details"]["cached_tokens"], "output": u["completion_tokens"]}
+
+
+class Meter:
+    """Stands in for the subprocess module inside classify, to keep each Haiku call's token use.
+
+    classify asks Haiku with one `omp auth-gateway stdio` request a batch (since Comms main e1519c1,
+    2026-11-26). run() passes the call through untouched and reads the usage in the answer. Every call is
+    counted, one that timed out as unmetered, so the record says where token use is missing."""
 
     def __init__(self, real=subprocess) -> None:
         self.real = real
@@ -337,10 +356,14 @@ class Meter:
         return getattr(self.real, name)
 
     def run(self, cmd, *args, **kwargs):
-        proc = self.real.run(cmd, *args, **kwargs)
-        with self.lock:
-            self.calls.append({"calls": 1, "metered": False})
-        return proc
+        use = UNMETERED
+        try:
+            proc = self.real.run(cmd, *args, **kwargs)
+            use = gateway_use(proc.stdout)
+            return proc
+        finally:
+            with self.lock:
+                self.calls.append(use)
 
     def take(self) -> list[dict]:
         with self.lock:
@@ -349,19 +372,17 @@ class Meter:
 
 
 def token_use(calls: list[dict], mails: int) -> dict:
-    """Per mail classified: input tokens (fresh, cache writes and cache reads together: everything the model
-    read), output tokens, and the list-price cost the judge reports for them. Each entry in `calls` is one
-    or more model calls ("calls") with their usage together, or unmetered ones."""
+    """Per mail classified: the tokens the model read (the cached ones included) and the tokens it wrote. Each
+    entry in `calls` is one or more model calls ("calls") with their usage together, or unmetered ones."""
     metered = [c for c in calls if c["metered"]]
     count = lambda entries: sum(c["calls"] for c in entries)
-    read = sum(c["fresh"] + c["cache_write"] + c["cache_read"] for c in metered)
+    read = sum(c["input"] for c in metered)
     per = lambda total: round(total / mails, 1) if mails and metered else None
     return {"calls": count(calls), "unmetered": count(calls) - count(metered),
             "input_per_mail": per(read),
             "input_per_call": round(read / count(metered)) if metered and count(metered) else None,
             "cache_read_share": round(sum(c["cache_read"] for c in metered) / max(1, read), 3) if metered else None,
-            "output_per_mail": per(sum(c["output"] for c in metered)),
-            "usd_per_1000_mails": round(sum(c["cost_usd"] for c in metered) / mails * 1000, 3) if mails and metered else None}
+            "output_per_mail": per(sum(c["output"] for c in metered))}
 
 
 class PythonJudge:
@@ -396,8 +417,8 @@ class TypeScriptJudge:
     """`judge.ts` in the Comms folder, the port of classify.py's mail half: one `bun judge.ts verdicts` per
     batch, the batch in on stdin and the verdicts back on stdout, keyed by each mail's place in the batch (a
     mail Haiku didn't answer for has no key). Its last stderr line is `USAGE {json}`, what the batch used
-    (calls, input, output, cacheRead, cacheWrite, costUsd at list price; input leaves the cache out), which
-    is kept as the batch's token use."""
+    (calls, input, output, cacheRead: input is every token the model read, cacheRead how many of them came
+    from the cache), which is kept as the batch's token use."""
     name, label = "typescript", "TypeScript"
     through = "the dashboard's judge.ts, the TypeScript port of classify.llm_verdicts"
     production: int | None = None  # production runs the Python judge, so no cut here is "what it sends today"
@@ -424,13 +445,11 @@ class TypeScriptJudge:
     def verdicts(self, batch: list[dict], body_chars: int) -> dict:
         out, usage = self.ask("verdicts", batch, body_chars)
         if not usage:
-            raise RuntimeError("bun judge.ts verdicts gave no USAGE line on stderr: a judge.ts older than "
-                               "Comms main 3b53f17 can't be metered")
+            raise RuntimeError("bun judge.ts verdicts gave no USAGE line on stderr, so the batch can't be metered")
         u = json.loads(usage)
         with self.lock:
-            self.calls.append({"calls": int(u["calls"]), "metered": True, "fresh": int(u["input"]),
-                               "cache_write": int(u["cacheWrite"]), "cache_read": int(u["cacheRead"]),
-                               "output": int(u["output"]), "cost_usd": float(u["costUsd"])})
+            self.calls.append({"calls": u["calls"], "metered": True, "input": u["input"],
+                               "cache_read": u["cacheRead"], "output": u["output"]})
         return {int(i): v for i, v in json.loads(out).items()}
 
     def instructions(self) -> str:
@@ -497,7 +516,6 @@ def triage(judge, cases_by_id: dict, found: list[dict], body_chars: int, judge_m
         else:
             for_judge.append(miss)
     if for_judge:
-        from ..omp import OmpError, ask
         context = "CLASSIFIER INSTRUCTIONS\n" + judge.instructions() + "\n\nMISSES\n" + json.dumps([
             {"id": m["id"], "subject": cases_by_id[m["id"]]["subject"], "from": cases_by_id[m["id"]]["from"],
              "bulk": cases_by_id[m["id"]]["bulk"], "body": cases_by_id[m["id"]]["body"],
@@ -671,6 +689,7 @@ def record_path(stamp: str, judge: str, experiment: str) -> Path:
 def main(repeats: int, chars: list[int | None], experiment: str = "", judge: str = PRODUCTION_JUDGE) -> int:
     if experiment and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", experiment):
         raise ValueError(f"an experiment's name is lowercase words joined by hyphens, not {experiment!r}")
+    find_omp()  # what sorts the misses runs on it: without it, stop before the first Haiku call, not after the last
     cases, received = load_cases()
     cases_by_id = {c["id"]: c for c in cases}
     judge = load_judge(judge)

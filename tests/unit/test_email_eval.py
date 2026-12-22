@@ -305,33 +305,68 @@ def test_an_unscored_optional_entry_is_left_out():
 class FakeSubprocess:
     TimeoutExpired = TimeoutError
 
-    def __init__(self, stdout):
+    def __init__(self, stdout: str | None):
         self.stdout, self.cmds = stdout, []
 
     def run(self, cmd, **kwargs):
         import subprocess
         self.cmds.append(cmd)
+        if self.stdout is None:
+            raise self.TimeoutExpired("no answer in time")
         return subprocess.CompletedProcess(cmd, 0, stdout=self.stdout, stderr="")
 
 
-def test_the_meter_passes_each_call_through_untouched_and_counts_it_unmetered():
-    real = FakeSubprocess('{"type":"message_end"}')
+READY = '{"ready":true,"version":"19.1.1"}\n'
+
+
+def gateway(status: int, body: dict) -> str:
+    """What `omp auth-gateway stdio` prints for one request."""
+    import json
+    return READY + json.dumps({"id": 1, "status": status, "body": body}) + "\n"
+
+
+def test_the_meter_hands_a_call_back_untouched_and_keeps_its_usage():
+    said = gateway(200, {"choices": [{"message": {"content": "[]", "reasoning_content": "..."}}],
+                         "usage": {"prompt_tokens": 1620, "completion_tokens": 600, "total_tokens": 2220,
+                                   "prompt_tokens_details": {"cached_tokens": 1215}}})
+    real = FakeSubprocess(said)
     meter = et.Meter(real)
-    proc = meter.run(["omp", "-p", "--mode", "json"], capture_output=True)
-    assert proc.stdout == '{"type":"message_end"}' and real.cmds == [["omp", "-p", "--mode", "json"]]
+    assert meter.run(["omp", "auth-gateway", "stdio"], input="{}").stdout == said
+    assert real.cmds == [["omp", "auth-gateway", "stdio"]]
     assert meter.TimeoutExpired is TimeoutError, "the rest of the module is the real one"
-    assert et.token_use(meter.take(), mails=12) == {"calls": 1, "unmetered": 1, "input_per_mail": None,
-                                                    "input_per_call": None, "cache_read_share": None,
-                                                    "output_per_mail": None, "usd_per_1000_mails": None}
+    assert et.token_use(meter.take(), mails=12) == {"calls": 1, "unmetered": 0, "input_per_mail": 135.0,
+                                                    "input_per_call": 1620, "cache_read_share": 0.75,
+                                                    "output_per_mail": 50.0}
     assert meter.take() == [], "take empties the meter for the next variant"
 
 
+@pytest.mark.parametrize("stdout", [gateway(529, {"error": {"message": "overloaded"}}), READY, "", "omp: not signed in"],
+                         ids=["refused", "no-answer", "nothing-printed", "crashed"])
+def test_a_call_haiku_didnt_answer_is_counted_unmetered(stdout):
+    meter = et.Meter(FakeSubprocess(stdout))
+    assert meter.run(["omp"]).stdout == stdout, "classify still gets it, to say what went wrong"
+    assert et.token_use(meter.take(), mails=12) == {"calls": 1, "unmetered": 1, "input_per_mail": None,
+                                                    "input_per_call": None, "cache_read_share": None,
+                                                    "output_per_mail": None}
+
+
+def test_a_call_that_times_out_is_counted_unmetered_and_still_raises():
+    meter = et.Meter(FakeSubprocess(None))
+    with pytest.raises(TimeoutError):
+        meter.run(["omp"])
+    assert meter.take() == [et.UNMETERED]
+
+
+def test_an_answer_without_usage_stops_the_eval():
+    with pytest.raises(KeyError, match="usage"):
+        et.Meter(FakeSubprocess(gateway(200, {"choices": []}))).run(["omp"])
+
+
 def test_token_use_counts_every_call_in_a_metered_batch():
-    batch = {"calls": 2, "metered": True, "fresh": 10, "cache_write": 1000, "cache_read": 20000, "output": 300,
-             "cost_usd": 0.002}
-    use = et.token_use([batch, {"calls": 1, "metered": False}], mails=12)
-    assert use == {"calls": 3, "unmetered": 1, "input_per_mail": round(21010 / 12, 1), "input_per_call": 10505,
-                   "cache_read_share": round(20000 / 21010, 3), "output_per_mail": 25.0, "usd_per_1000_mails": 0.167}
+    batch = {"calls": 2, "metered": True, "input": 21000, "cache_read": 20000, "output": 300}
+    assert et.token_use([batch, et.UNMETERED], mails=12) == {
+        "calls": 3, "unmetered": 1, "input_per_mail": 1750.0, "input_per_call": 10500,
+        "cache_read_share": round(20000 / 21000, 3), "output_per_mail": 25.0}
 
 
 # ---------- the two judges ----------
@@ -369,7 +404,7 @@ class FakeBun:
         return subprocess.CompletedProcess(cmd, self.code, stdout=self.stdout, stderr=self.stderr)
 
 
-USAGE = 'USAGE {"calls":1,"input":10,"output":300,"cacheRead":20000,"cacheWrite":1000,"costUsd":0.002}'
+USAGE = 'USAGE {"calls":1,"input":21000,"output":300,"cacheRead":20000}'
 
 
 def test_the_typescript_judge_sends_the_batch_on_stdin_and_reads_verdicts_by_place():
@@ -391,7 +426,8 @@ def test_the_typescript_judge_meters_its_usage_line_and_passes_on_the_rest(capsy
     judge = et.TypeScriptJudge(Path("comms"), "bun", run=bun)
     judge.verdicts([{"id": "a"}, {"id": "b"}, {"id": "c"}], 1500)
     use = et.token_use(judge.take_calls(), mails=3)
-    assert (use["calls"], use["unmetered"], use["input_per_mail"], use["output_per_mail"]) == (1, 0, 7003.3, 100.0)
+    assert (use["calls"], use["unmetered"], use["input_per_mail"], use["output_per_mail"]) == (1, 0, 7000.0, 100.0)
+    assert use["cache_read_share"] == round(20000 / 21000, 3), "input counts the cached tokens too"
     assert capsys.readouterr().err == "judge.ts: mail 2: Haiku timed out\n", "the usage line isn't echoed"
 
 
@@ -416,6 +452,15 @@ def test_bun_is_found_by_what_ql_bun_names_or_not_at_all(monkeypatch):
     monkeypatch.setenv("QL_BUN", "no-such-bun-anywhere")
     with pytest.raises(RuntimeError, match="no-such-bun-anywhere"):
         et.find_bun()
+
+
+def test_an_eval_with_no_omp_to_sort_its_misses_stops_before_it_asks_haiku(monkeypatch):
+    from qualitylab import omp
+    monkeypatch.delenv("QL_OMP", raising=False)
+    monkeypatch.setattr(omp.shutil, "which", lambda name: None)
+    monkeypatch.setattr(et, "load_judge", lambda name: pytest.fail("a judge was loaded"))
+    with pytest.raises(omp.OmpError, match="QL_OMP"):
+        et.main(repeats=1, chars=[600])
 
 
 def test_mail_goes_in_batches_of_twelve_and_one_left_out_has_no_verdict():
